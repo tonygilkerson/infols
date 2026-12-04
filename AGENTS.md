@@ -23,6 +23,7 @@ Go CLI for searching, filtering, and viewing short reference notes stored in `in
 - Use typed structs with `yaml` and `json` tags; avoid untyped maps (`map[string]any`) except where explicitly needed for flexible metadata.
 - Wrap errors with file path or operation context (`fmt.Errorf("...: %w", err)`) and fail clearly on missing or malformed YAML.
 - Default to concise human-readable terminal output, with `--yaml` support where structured output makes sense.
+- Keep packages consolidated into a single primary file (such as `internal/notes/notes.go`) while the codebase is small; only split into multiple files when a file grows large or has distinct responsibilities.
 
 ## Workflow & Testing
 

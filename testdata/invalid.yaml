@@ -1,0 +1,4 @@
+- Name: Invalid YAML
+  Tags: [ "foo" ]
+  Description: This is not valid YAML
+    Note: missing colon
