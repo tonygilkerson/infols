@@ -48,14 +48,16 @@ func ResolvePath(flagPath string) (string, error) {
 		return "", fmt.Errorf("getting current working directory: %w", err)
 	}
 
-	configDir := filepath.Join(cwd, "infols.yaml")
-	if _, err := os.Stat(configDir); err == nil {
-		return configDir, nil
+	cwdFile := filepath.Join(cwd, "infols.yaml")
+	if _, err := os.Stat(cwdFile); err == nil {
+		return cwdFile, nil
 	}
 
-	userConfigDir := filepath.Join(os.Getenv("HOME"), ".config", "infols", "infols.yaml")
-	if _, err := os.Stat(userConfigDir); err == nil {
-		return userConfigDir, nil
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		userConfigFile := filepath.Join(home, ".config", "infols", "infols.yaml")
+		if _, err := os.Stat(userConfigFile); err == nil {
+			return userConfigFile, nil
+		}
 	}
 
 	return "", fmt.Errorf("no infols.yaml found; check -file flag or INFOLS_FILE env var")

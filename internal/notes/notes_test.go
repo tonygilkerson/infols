@@ -159,77 +159,81 @@ func TestResolvePath_EnvVarPrecedence(t *testing.T) {
 }
 
 func TestResolvePath_CwdFallback(t *testing.T) {
-
 	tmpDir := t.TempDir()
 	cwdFile := filepath.Join(tmpDir, "infols.yaml")
 
-	if err := os.WriteFile(cwdFile, []byte("- Name: CWD\n  Tags: []\n  Description: cwd test\n  Note: content"), 0644); err != nil {
-		t.Fatalf("failed to write test file: %v", err)
+	content := []byte("- Name: CWD\n  Tags: []\n  Description: cwd test\n  Note: content\n")
+	if err := os.WriteFile(cwdFile, content, 0644); err != nil {
+		t.Fatalf("write cwd fixture: %v", err)
 	}
 
-	origDir, _ := os.Getwd()
-	defer os.Chdir(origDir)
-	os.Chdir(tmpDir)
+	t.Chdir(tmpDir)
+	t.Setenv("INFOLS_FILE", "")
 
-	path, err := ResolvePath("")
+	got, err := ResolvePath("")
 	if err != nil {
-		t.Fatalf("ResolvePath() error = %v", err)
+		t.Fatalf("ResolvePath(\"\") unexpected error: %v", err)
 	}
-	// On macOS, /var is a symlink to /private/var, so normalize both paths
-	gotNorm := filepath.Clean(path)
-	wantNorm := filepath.Clean(cwdFile)
-	if gotNorm != wantNorm {
-		// Try resolving symlinks for comparison
-		resolvedGot, _ := filepath.EvalSymlinks(gotNorm)
-		resolvedWant, _ := filepath.EvalSymlinks(wantNorm)
-		if resolvedGot != resolvedWant {
-			t.Errorf("ResolvePath() got %q, want %q", path, cwdFile)
-		}
+
+	resolvedGot, err := filepath.EvalSymlinks(got)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%q): %v", got, err)
+	}
+	resolvedWant, err := filepath.EvalSymlinks(cwdFile)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%q): %v", cwdFile, err)
+	}
+
+	if resolvedGot != resolvedWant {
+		t.Errorf("ResolvePath(\"\") = %q (resolved %q), want %q (resolved %q)", got, resolvedGot, cwdFile, resolvedWant)
 	}
 }
 
-func TestResolvePath_UserConfigFallback(t *testing.T) {
 
+func TestResolvePath_UserConfigFallback(t *testing.T) {
 	tmpDir := t.TempDir()
 	userConfigFile := filepath.Join(tmpDir, ".config", "infols", "infols.yaml")
 
 	if err := os.MkdirAll(filepath.Dir(userConfigFile), 0755); err != nil {
-		t.Fatalf("failed to create user config dir: %v", err)
+		t.Fatalf("create user config dir: %v", err)
 	}
 
-	if err := os.WriteFile(userConfigFile, []byte("- Name: UserConfig\n  Tags: []\n  Description: user config test\n  Note: content"), 0644); err != nil {
-		t.Fatalf("failed to write test file: %v", err)
+	content := []byte("- Name: UserConfig\n  Tags: []\n  Description: user config test\n  Note: content\n")
+	if err := os.WriteFile(userConfigFile, content, 0644); err != nil {
+		t.Fatalf("write user config fixture: %v", err)
 	}
 
-	origDir, _ := os.Getwd()
-	defer os.Chdir(origDir)
-	os.Chdir(tmpDir)
+	t.Setenv("INFOLS_FILE", "")
+	t.Setenv("HOME", tmpDir)
+	t.Chdir(tmpDir)
 
-	origEnv := os.Getenv("HOME")
-	defer os.Setenv("HOME", origEnv)
-	os.Setenv("HOME", tmpDir)
-
-	path, err := ResolvePath("")
+	got, err := ResolvePath("")
 	if err != nil {
-		t.Fatalf("ResolvePath() error = %v", err)
+		t.Fatalf("ResolvePath(\"\") unexpected error: %v", err)
 	}
-	gotNorm := filepath.Clean(path)
-	wantNorm := filepath.Clean(userConfigFile)
-	if gotNorm != wantNorm {
-		t.Errorf("ResolvePath() got %q, want %q", path, userConfigFile)
+
+	resolvedGot, err := filepath.EvalSymlinks(got)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%q): %v", got, err)
+	}
+	resolvedWant, err := filepath.EvalSymlinks(userConfigFile)
+	if err != nil {
+		t.Fatalf("EvalSymlinks(%q): %v", userConfigFile, err)
+	}
+
+	if resolvedGot != resolvedWant {
+		t.Errorf("ResolvePath(\"\") = %q (resolved %q), want %q (resolved %q)", got, resolvedGot, userConfigFile, resolvedWant)
 	}
 }
 
 func TestResolvePath_NoFileFound(t *testing.T) {
-
 	tmpDir := t.TempDir()
 
-	origDir, _ := os.Getwd()
-	defer os.Chdir(origDir)
-	os.Chdir(tmpDir)
+	t.Setenv("INFOLS_FILE", "")
+	t.Setenv("HOME", tmpDir)
+	t.Chdir(tmpDir)
 
-	_, err := ResolvePath("")
-	if err == nil {
-		t.Fatal("ResolvePath() expected error when no file found, got nil")
+	if _, err := ResolvePath(""); err == nil {
+		t.Fatal("ResolvePath(\"\") expected error when no file found, got nil")
 	}
 }
