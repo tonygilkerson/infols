@@ -1,0 +1,55 @@
+- Name: MyNote
+  Tags: [ "ttt", "d" ]
+  Description: This is my note, and it has a long description. So long that I will need to wrap the columns on this one so this is use as a test.
+  Note: This is a note
+
+- Name: Keys on Gnome
+  Tags: [ "keys", "gnome" ]
+  Description: How I have my keys mapped on Gnome
+  Note: |
+    Settings:
+      Devices:
+        Keyboard Shortcuts:
+          Ctrl+Tab     Switch applications
+          Ctrl+`       Switch windows of the same application
+          Ctrl+Space   Show the overview
+          Ctrl+Up      Move to workspace above
+          Ctrl+Down    Move to workspace below
+    Tweaks:
+      Fonts:
+        Scaling Factor: 1.25
+
+- Name: google
+  Tags: [ "c", "x" ]
+  Description: a link to google
+  Note: https://www.google.com
+
+- Name: yahoo
+  Tags: [ "c", "d" ]
+  Description: A link to yahoo
+  Note: https://www.yahoo.com
+
+- Name: yahoo plus
+  Tags: [ "c", "d", "p" ]
+  Description: More of the same
+  Note: Yes more of the same but not exactly
+
+- Name: ya not in name
+  Tags: [ "uuu" ]
+  Description: yahoo is not in the name
+  Note: This is crazy, right
+
+- Name: ttt
+  Tags: [ "uuu" ]
+  Description: I have 3t in my name
+  Note: but no where else
+
+- Name: 3t in Note
+  Tags: [ "uuu" ]
+  Description: I have 3t in my note
+  Note: |-
+    line 1
+    ttt
+    line 3
+
+

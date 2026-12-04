@@ -30,7 +30,6 @@ func LoadFile(path string) ([]Note, error) {
 	return notes, nil
 }
 
-
 // ResolvePath determines the path to use for the infols.yaml configuration file.
 // It checks the -file flag first, then the INFOLS_FILE environment variable,
 // then looks for infols.yaml in the current directory, and finally

@@ -11,7 +11,6 @@ Go CLI for searching, filtering, and viewing short reference notes stored in `in
 ## Project Layout
 
 - `docs/`: Schema notes, CLI usage examples, and milestone notes
-- `testdata/`: Small sample `infols.yaml` fixtures for unit tests
 - `cmd/infols/`: CLI entry point, subcommands, and standard-library flag parsing
 - `internal/notes/`: Note data models, `infols.yaml` loading/validation, and search/filter logic
 - `internal/output/`: Human-readable terminal and JSON output formatters

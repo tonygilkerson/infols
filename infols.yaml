@@ -1,0 +1,12 @@
+- Name: Name 1
+  Tags: [ "foo", "bar" ]
+  Description: Description 1
+  Note: |
+    note1 line 1
+    note1 line 2
+- Name: Name 2
+  Tags: [ "zap", "zar" ]
+  Description: Description 2
+  Note: |
+    note2 line 1
+    note2 line 2

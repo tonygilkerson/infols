@@ -2,10 +2,10 @@
 
 ## Invocation & Arguments
 
-`infols [flags] [index]`
+`infols [flags] [slice|index]`
 
-- Running `infols` with no flags or arguments lists notes in a compact one-line-per-note table.
-- Providing an optional 1-based `index` argument (for example, `infols -f foo 3`) selects the `n`-th note from the matched results and prints its full details.
+- Running `infols` with no flags or positional argument lists matching notes in a compact table.
+- Providing an optional trailing argument after filtering selects a subset or a single note from the filtered slice.
 
 ## Flags
 
@@ -21,9 +21,17 @@
 ## Matching & Selection Rules
 
 - All text filters use case-insensitive substring matching by default.
-- When multiple filter flags are supplied, a note must satisfy all active filters.
-- When multiple notes match and no `index` is given, all matching notes are displayed.
-- When `index` is given, it refers to the 1-based position within the filtered results. If `index` is not a valid integer or is out of range (less than 1 or greater than the result count), print an error and exit non-zero.
+- When multiple filter flags are given, a note must satisfy all active filters.
+- When multiple notes match and no positional argument is given, all matching notes are displayed.
+
+### 0-Based Go Slice & Single-Item Rules
+
+- **Slice syntax (`start:end`, `:end`, `start:`):** Follows 0-based Go slice semantics (`[start:end)`): `start` is inclusive, `end` is exclusive, omitting `start` defaults to `0`, and omitting `end` defaults to `len(matches)`.
+  - `infols -f foo :3` — first 3 matching items (`matches[:3]`)
+  - `infols -f foo 3:` — items from index `3` through the end (`matches[3:]`)
+  - `infols -f foo 1:4` — items at indices `1`, `2`, and `3` (`matches[1:4]`)
+- **Single-item selector (`n`):** A non-negative integer argument (such as `infols -f foo 3`) selects `matches[3]` and prints full note details (`Name`, `Tags`, `Description`, and full `Note` body).
+- **Out-of-range or malformed syntax:** Return a clear error message to `stderr` and exit non-zero if a slice expression is malformed (for example, `4:1` or negative bounds) or out of range for `matches`.
 
 ## File Resolution Order
 
@@ -31,6 +39,6 @@ Resolve the notes file path using the first non-empty source in order:
 
 1. `-file` flag
 2. `INFOLS_FILE` environment variable
-3. `./infols.yaml` in the current working directory (with optional fallback to `~/.config/infols/infols.yaml` if `./infols.yaml` is not present)
+3. `./infols.yaml` in the current working directory (with fallback to `~/.config/infols/infols.yaml` if `./infols.yaml` does not exist)
 
-Return a clear error and exit non-zero if the resolved file cannot be read or contains invalid YAML.
+Return a clear error to `stderr` and exit non-zero if the resolved file cannot be read or contains invalid YAML.
