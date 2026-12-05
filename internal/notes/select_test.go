@@ -1,230 +1,71 @@
 package notes
 
-import (
-	"strings"
-	"testing"
-)
-
-
+import "testing"
 
 func TestSelect(t *testing.T) {
 	notes := []Note{
-		makeNote("Note 0", "First note", "content 0", "tag1"),
-		makeNote("Note 1", "Second note", "content 1", "tag2"),
-		makeNote("Note 2", "Third note", "content 2", "tag3"),
-		makeNote("Note 3", "Fourth note", "content 3", "tag4"),
-		makeNote("Note 4", "Fifth note", "content 4", "tag5"),
+		makeNote("One", "first", "body one", "a"),
+		makeNote("Two", "second", "body two", "b"),
+		makeNote("Three", "third", "body three", "c"),
 	}
 
 	tests := []struct {
-		name       string
-		selector   string
-		wantLen    int
-		wantSingle bool
-		wantErr    bool
-		errorMsg   string
+		name      string
+		selector  string
+		wantLen   int
+		wantNames []string
+		wantOne   bool
+		wantErr   bool
 	}{
-		{
-			name:       "empty selector returns all",
-			selector:   "",
-			wantLen:    5,
-			wantSingle: false,
-		},
-		{
-			name:       "single index 0",
-			selector:   "0",
-			wantLen:    1,
-			wantSingle: true,
-		},
-		{
-			name:       "single index middle",
-			selector:   "2",
-			wantLen:    1,
-			wantSingle: true,
-		},
-		{
-			name:       "single index last",
-			selector:   "4",
-			wantLen:    1,
-			wantSingle: true,
-		},
-		{
-			name:    "slice :3 first three",
-			selector: ":3",
-			wantLen: 3,
-		},
-		{
-			name:    "slice 3: end from index 3",
-			selector: "3:",
-			wantLen: 2,
-		},
-		{
-			name:    "slice 1:4 middle range",
-			selector: "1:4",
-			wantLen: 3,
-		},
-		{
-			name:    "slice 0:5 full slice",
-			selector: "0:5",
-			wantLen: 5,
-		},
-		{
-			name:    "slice : end defaults to len",
-			selector: ":",
-			wantLen: 5,
-		},
+		{name: "empty selector returns all", selector: "", wantLen: 3, wantNames: []string{"One", "Two", "Three"}},
+		{name: "single item", selector: "0", wantLen: 1, wantNames: []string{"One"}, wantOne: true},
+		{name: "single last item", selector: "2", wantLen: 1, wantNames: []string{"Three"}, wantOne: true},
+		{name: "slice start:end", selector: "1:3", wantLen: 2, wantNames: []string{"Two", "Three"}},
+		{name: "slice :end", selector: ":2", wantLen: 2, wantNames: []string{"One", "Two"}},
+		{name: "slice start:", selector: "1:", wantLen: 2, wantNames: []string{"Two", "Three"}},
+		{name: "slice all omitted", selector: ":", wantLen: 3, wantNames: []string{"One", "Two", "Three"}},
+		{name: "empty slice", selector: "2:2", wantLen: 0},
+		{name: "index out of range", selector: "3", wantErr: true},
+		{name: "negative index", selector: "-1", wantErr: true},
+		{name: "slice end out of range", selector: ":4", wantErr: true},
+		{name: "slice start out of range", selector: "4:", wantErr: true},
+		{name: "start after end", selector: "2:1", wantErr: true},
+		{name: "negative bound", selector: "-1:2", wantErr: true},
+		{name: "non-numeric bound", selector: "a:b", wantErr: true},
+		{name: "multiple colons", selector: "1:2:3", wantErr: true},
+		{name: "non-integer index", selector: "1.5", wantErr: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result, single, err := Select(notes, tt.selector)
-
+			got, single, err := Select(notes, tt.selector)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("Select(%q) error = %v, wantErr %v", tt.selector, err, tt.wantErr)
+			}
 			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("Select() expected error, got nil")
-				}
-				if tt.errorMsg != "" && !strings.Contains(err.Error(), tt.errorMsg) {
-					t.Errorf("Select() error = %v, want error containing %q", err, tt.errorMsg)
-				}
 				return
 			}
-
-			if err != nil {
-				t.Fatalf("Select() unexpected error = %v", err)
+			if single != tt.wantOne {
+				t.Errorf("Select(%q) single = %v, want %v", tt.selector, single, tt.wantOne)
 			}
-
-			if len(result) != tt.wantLen {
-				t.Errorf("Select() got %d results, want %d", len(result), tt.wantLen)
+			if len(got) != tt.wantLen {
+				t.Fatalf("Select(%q) returned %d notes, want %d", tt.selector, len(got), tt.wantLen)
 			}
-
-			if single != tt.wantSingle {
-				t.Errorf("Select() single = %v, want %v", single, tt.wantSingle)
-			}
-		})
-	}
-}
-
-func TestSelect_Errors(t *testing.T) {
-	notes := []Note{
-		makeNote("Note 0", "First note", "content 0", "tag1"),
-		makeNote("Note 1", "Second note", "content 1", "tag2"),
-	}
-
-	tests := []struct {
-		name     string
-		selector string
-		wantErr  bool
-		errorMsg string
-	}{
-		{
-			name:     "negative index",
-			selector: "-1",
-			wantErr:  true,
-		},
-		{
-			name:     "out of range index",
-			selector: "5",
-			wantErr:  true,
-		},
-		{
-			name:     "invalid slice start greater than end",
-			selector: "4:1",
-			wantErr:  true,
-		},
-		{
-			name:     "negative slice start",
-			selector: "-1:3",
-			wantErr:  true,
-		},
-		{
-			name:     "negative slice end",
-			selector: "1:-2",
-			wantErr:  true,
-		},
-		{
-			name:     "out of range slice start",
-			selector: "5:",
-			wantErr:  true,
-		},
-		{
-			name:     "out of range slice end",
-			selector: "1:10",
-			wantErr:  true,
-		},
-		{
-			name:     "invalid non-numeric selector",
-			selector: "abc",
-			wantErr:  true,
-		},
-		{
-			name:     "malformed slice with three parts",
-			selector: "1:2:3",
-			wantErr:  true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, _, err := Select(notes, tt.selector)
-
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("Select() expected error, got nil")
-				}
-				if !strings.Contains(err.Error(), tt.errorMsg) && tt.errorMsg != "" {
-					t.Logf("Note: error message does not contain %q (got: %v)", tt.errorMsg, err)
-				}
-			} else {
-				if err != nil {
-					t.Fatalf("Select() unexpected error = %v", err)
+			for i, want := range tt.wantNames {
+				if got[i].Name != want {
+					t.Errorf("Select(%q)[%d] = %q, want %q", tt.selector, i, got[i].Name, want)
 				}
 			}
 		})
 	}
 }
 
-func TestSelect_EmptyNotes(t *testing.T) {
-	notes := []Note{}
-
-	tests := []struct {
-		name     string
-		selector string
-		wantLen  int
-		wantErr  bool
-	}{
-		{
-			name:    "empty selector on empty notes",
-			selector: "",
-			wantLen: 0,
-		},
-		{
-			name:    "single index on empty notes",
-			selector: "0",
-			wantErr: true,
-		},
-		{
-			name:    "slice :0 on empty notes",
-			selector: ":0",
-			wantLen: 0,
-		},
+func TestSelectEmptySlice(t *testing.T) {
+	got, single, err := Select(nil, "1")
+	if err == nil {
+		t.Fatalf("Select on empty slice should return error, got %v", got)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result, _, err := Select(notes, tt.selector)
-
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("Select() expected error, got nil")
-				}
-			} else {
-				if err != nil {
-					t.Fatalf("Select() unexpected error = %v", err)
-				}
-				if len(result) != tt.wantLen {
-					t.Errorf("Select() got %d results, want %d", len(result), tt.wantLen)
-				}
-			}
-		})
+	if single {
+		t.Error("single should be false on error")
 	}
 }

@@ -246,4 +246,3 @@ func TestResolvePath_NoFileFound(t *testing.T) {
 		t.Fatal("ResolvePath(\"\") expected error when no file found, got nil")
 	}
 }
-

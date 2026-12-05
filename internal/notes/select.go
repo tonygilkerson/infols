@@ -4,78 +4,76 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
 )
 
-// Select returns the selected subset of notes based on a selector string.
-// The selector can be:
-//   - empty: returns all notes, single=false
-//   - integer index (0-based): returns a single-element slice, single=true
-//   - Go slice expression (start:end, :end, start:): returns the sliced subset, single=false
+// Select applies a positional selector to a filtered slice of notes.
 //
-// It returns an error for invalid syntax or out-of-range indices.
+// It supports 0-based Go slice syntax ("start:end", ":end", "start:") with
+// start inclusive and end exclusive, and a single-item selector ("n") that
+// selects exactly one note for a full detail view.
+//
+// It returns the selected notes, whether a single item was chosen, and an
+// error for malformed or out-of-range selectors.
 func Select(notes []Note, selector string) ([]Note, bool, error) {
 	if selector == "" {
 		return notes, false, nil
 	}
 
-	// Try to parse as a single integer index
-	idx, err := strconv.Atoi(selector)
-	if err == nil {
-		// Valid integer: treat as single-item selection
-		if idx < 0 || idx >= len(notes) {
-			return nil, false, fmt.Errorf("index %d out of range [0, %d)", idx, len(notes))
+	if !strings.Contains(selector, ":") {
+		idx, err := strconv.Atoi(selector)
+		if err != nil || idx < 0 {
+			return nil, false, fmt.Errorf("invalid selector %q: expected index or slice like start:end", selector)
+		}
+		if idx >= len(notes) {
+			return nil, false, fmt.Errorf("index %d out of range: %d note(s) matched", idx, len(notes))
 		}
 		return []Note{notes[idx]}, true, nil
 	}
 
-	// Try to parse as a slice expression
-	parts := strings.Split(selector, ":")
-	if len(parts) != 2 {
-		return nil, false, fmt.Errorf("invalid selector %q: expected integer index or Go slice expression (start:end)", selector)
+	startStr, endStr, ok := strings.Cut(selector, ":")
+	if !ok || strings.Contains(endStr, ":") {
+		return nil, false, fmt.Errorf("invalid selector %q: expected slice like start:end", selector)
 	}
 
-	startStr, endStr := parts[0], parts[1]
-
-	// Parse start
-	var start int
-	if startStr == "" {
-		start = 0
-	} else {
-		var err error
-		start, err = strconv.Atoi(startStr)
-		if err != nil {
-			return nil, false, fmt.Errorf("invalid slice start %q: %w", startStr, err)
-		}
-		if start < 0 {
-			return nil, false, fmt.Errorf("slice start %d cannot be negative", start)
-		}
-		if start > len(notes) {
-			return nil, false, fmt.Errorf("slice start %d out of range [0, %d]", start, len(notes))
-		}
+	start, end, err := parseSliceBounds(startStr, endStr, len(notes))
+	if err != nil {
+		return nil, false, fmt.Errorf("invalid selector %q: %w", selector, err)
 	}
-
-	// Parse end
-	var end int
-	if endStr == "" {
-		end = len(notes)
-	} else {
-		var err error
-		end, err = strconv.Atoi(endStr)
-		if err != nil {
-			return nil, false, fmt.Errorf("invalid slice end %q: %w", endStr, err)
-		}
-		if end < 0 {
-			return nil, false, fmt.Errorf("slice end %d cannot be negative", end)
-		}
-		if end > len(notes) {
-			return nil, false, fmt.Errorf("slice end %d out of range [0, %d]", end, len(notes))
-		}
-	}
-
-	if start > end {
-		return nil, false, fmt.Errorf("slice start %d cannot be greater than end %d", start, end)
+	if start > len(notes) || end > len(notes) {
+		return nil, false, fmt.Errorf("slice [%s] out of range: %d note(s) matched", selector, len(notes))
 	}
 
 	return notes[start:end], false, nil
+}
+
+// parseSliceBounds parses the start and end components of a slice selector,
+// defaulting an empty start to 0 and an empty end to n.
+func parseSliceBounds(startStr, endStr string, n int) (int, int, error) {
+	start, err := parseIndex(startStr, 0)
+	if err != nil {
+		return 0, 0, err
+	}
+	end, err := parseIndex(endStr, n)
+	if err != nil {
+		return 0, 0, err
+	}
+	if start > end {
+		return 0, 0, fmt.Errorf("start index %d is greater than end index %d", start, end)
+	}
+	return start, end, nil
+}
+
+// parseIndex parses one optional slice bound, using def when the component is empty.
+func parseIndex(s string, def int) (int, error) {
+	if s == "" {
+		return def, nil
+	}
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		return 0, fmt.Errorf("bound %q is not a non-negative integer", s)
+	}
+	if v < 0 {
+		return 0, fmt.Errorf("bound %d is negative", v)
+	}
+	return v, nil
 }

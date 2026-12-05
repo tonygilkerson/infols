@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -49,16 +50,32 @@ func ResolvePath(flagPath string) (string, error) {
 	}
 
 	cwdFile := filepath.Join(cwd, "infols.yaml")
-	if _, err := os.Stat(cwdFile); err == nil {
+	if found, err := exists(cwdFile); err != nil {
+		return "", err
+	} else if found {
 		return cwdFile, nil
 	}
 
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		userConfigFile := filepath.Join(home, ".config", "infols", "infols.yaml")
-		if _, err := os.Stat(userConfigFile); err == nil {
+		if found, err := exists(userConfigFile); err != nil {
+			return "", err
+		} else if found {
 			return userConfigFile, nil
 		}
 	}
 
 	return "", fmt.Errorf("no infols.yaml found; check -file flag or INFOLS_FILE env var")
+}
+
+// exists reports whether path exists, returning an error for any stat
+// failure other than the path not existing.
+func exists(path string) (bool, error) {
+	if _, err := os.Stat(path); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("checking %q: %w", path, err)
+	}
+	return true, nil
 }
