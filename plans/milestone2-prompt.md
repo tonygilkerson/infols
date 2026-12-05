@@ -25,9 +25,29 @@ Add a small test helper function `makeNote(name, desc, body string, tags ...stri
 
 Read the following:
 
-- `plans/milestone2.md`
-- `docs/overview.md`
-- `docs/models/note.md`
 - `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/notes.go`
 
-Implement only **Step 3** from `plans/milestone2.md`. **STOP** when you are done with **Step 3**.
+Implement Step 3 in `internal/notes/notes.go` (do not create new files):
+
+- Add `Select(notes []Note, selector string) ([]Note, bool, error)` returning the selected slice of notes, a `bool` indicating whether a single note was selected (`true` for an index selector, `false` otherwise), and an `error`.
+- Do not introduce wrapper structs like `SelectResult`; return basic Go types only.
+- When `selector == ""`, return `notes, false, nil`.
+- Support 0-based single-item integer index selection (`"0"`, `"3"`), returning `[]Note{notes[index]}, true, nil`, or an error if negative, non-numeric, or `>= len(notes)`.
+- Support 0-based Go slice expressions (`start:end`, `:end`, `start:`), returning `notes[start:end], false, nil`.
+- Return clear errors for malformed slice syntax (such as `"1:2:3"`, non-integer bounds, negative bounds, or `start > end`) and out-of-range bounds (`start > len(notes)` or `end > len(notes)`). Do not clamp out-of-range slice indices.
+
+**STOP** when you are done with **Step 3**.
+
+## Prompt 4 (Step 4)
+
+Read the following:
+
+- `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/select.go`
+
+Implement **Step 4 ** in `internal/notes/notes_test.go`.
+
+**STOP** when you are done with **Step 4**.
