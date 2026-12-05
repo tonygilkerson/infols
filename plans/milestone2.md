@@ -2,8 +2,8 @@
 
 Add case-insensitive substring filtering, 1-based result selection, and terminal/YAML output rendering.
 
-- [ ] 1. Implement filtering functions in `internal/notes` for `-f` (across `Name`, `Tags`, `Description`, and `Note`), `-name`, `-tag`, and `-note` using case-insensitive substring matching and AND semantics when multiple filters are active.
-- [ ] 2. Add table-driven unit tests in `internal/notes` for single filters, combined filters, case insensitivity, and zero-match cases.
+- [X] 1. Implement filtering functions in `internal/notes` for `-f` (across `Name`, `Tags`, `Description`, and `Note`), `-name`, `-tag`, and `-note` using case-insensitive substring matching and AND semantics when multiple filters are active.
+- [X] 2. Add table-driven unit tests in `internal/notes` for single filters, combined filters, case insensitivity, and zero-match cases.
 - [ ] 3. Implement 1-based result selection in `internal/notes` (`SelectByIndex(notes []Note, index int) (Note, error)`) returning clear errors when out of range.
 - [ ] 4. Implement a table formatter in `internal/output` that renders a compact one-line-per-note view with a `1..N` index column, `Name`, `Tags`, and `Description`.
 - [ ] 5. Implement a detail formatter in `internal/output` that prints full note fields (`Name`, `Tags`, `Description`, and full `Note` text) for a selected or full-detail note.

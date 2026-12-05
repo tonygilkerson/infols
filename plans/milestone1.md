@@ -7,5 +7,4 @@ Get `infols` reading and validating `infols.yaml` through a clean package bounda
 - [X] 3. Create sample valid and malformed YAML fixtures in `testdata/` (including optional/empty `Tags` and `Description`, multi-line `Note` blocks, and invalid YAML).
 - [X] 4. Implement `LoadFile(path string) ([]Note, error)` in `internal/notes` using `go.yaml.in/yaml/v4`, wrapping read and parse errors with file context.
 - [X] 5. Implement file path resolution in `internal/notes` following `-file` flag -> `INFOLS_FILE` env var -> `./infols.yaml` (with `~/.config/infols/infols.yaml` fallback if `./infols.yaml` is absent).
-- [ ] 6. Add table-driven unit tests in `internal/notes` covering valid fixtures, missing/empty fields, invalid YAML, and file path resolution precedence using `t.TempDir()`.
-
+- [X] 6. Add table-driven unit tests in `internal/notes` covering valid fixtures, missing/empty fields, invalid YAML, and file path resolution precedence using `t.TempDir()`.
