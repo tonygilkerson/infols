@@ -1,9 +1,7 @@
 package notes
 
 import (
-
 	"strings"
-
 )
 
 // FilterOptions holds the filter criteria for searching notes.
