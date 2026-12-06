@@ -2,7 +2,10 @@ package output
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
 
 	"github.com/tonygilkerson/infols/internal/notes"
 )
@@ -69,6 +72,138 @@ func TestFormatTable(t *testing.T) {
 				t.Errorf("FormatTable output mismatch:\n got: %q\nwant: %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestFormatDetail(t *testing.T) {
+	tests := []struct {
+		name string
+		note notes.Note
+		want string
+	}{
+		{
+			name: "full note with tags and description",
+			note: makeNote("alpha", "first note", "This is the body.", "go", "cli"),
+			want: "Name: alpha\n" +
+				"Tags: go, cli\n" +
+				"Description: first note\n" +
+				"Note:\nThis is the body.\n",
+		},
+		{
+			name: "note without tags or description",
+			note: makeNote("solo", "", "body only"),
+			want: "Name: solo\n" +
+				"Tags: \n" +
+				"Description: \n" +
+				"Note:\nbody only\n",
+		},
+		{
+			name: "multline note body preserves newlines",
+			note: makeNote("multi", "desc", "line1\nline2\nline3"),
+			want: "Name: multi\n" +
+				"Tags: \n" +
+				"Description: desc\n" +
+				"Note:\nline1\nline2\nline3\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := FormatDetail(&buf, tt.note); err != nil {
+				t.Fatalf("FormatDetail returned error: %v", err)
+			}
+			if got := buf.String(); got != tt.want {
+				t.Errorf("FormatDetail output mismatch:\n got: %q\nwant: %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormatDetailWriteError(t *testing.T) {
+	err := FormatDetail(&failingWriter{}, makeNote("alpha", "", ""))
+	if err == nil {
+		t.Fatal("FormatDetail returned nil error for failing writer")
+	}
+}
+
+func TestFormatYAML(t *testing.T) {
+	tests := []struct {
+		name  string
+		notes []notes.Note
+		want  string
+	}{
+		{
+			name:  "nil slice marshals empty sequence",
+			notes: nil,
+			want:  "[]\n",
+		},
+		{
+			name: "single note round-trips through YAML",
+			notes: []notes.Note{
+				makeNote("alpha", "first note", "This is the body.", "go", "cli"),
+			},
+			want: "- Name: alpha\n" +
+				"  Tags:\n" +
+				"    - go\n" +
+				"    - cli\n" +
+				"  Description: first note\n" +
+				"  Note: This is the body.\n",
+		},
+		{
+			name: "multiple notes marshal as a sequence",
+			notes: []notes.Note{
+				makeNote("alpha", "first", "body a"),
+				makeNote("beta", "second", "body b", "x"),
+			},
+			want: "- Name: alpha\n" +
+				"  Tags: []\n" +
+				"  Description: first\n" +
+				"  Note: body a\n" +
+				"- Name: beta\n" +
+				"  Tags:\n" +
+				"    - x\n" +
+				"  Description: second\n" +
+				"  Note: body b\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := FormatYAML(&buf, tt.notes); err != nil {
+				t.Fatalf("FormatYAML returned error: %v", err)
+			}
+			if got := buf.String(); got != tt.want {
+				t.Errorf("FormatYAML output mismatch:\n got: %q\nwant: %q", got, tt.want)
+			}
+
+			// Verify the output is valid YAML that unmarshals back to the
+			// original notes.
+			var decoded []notes.Note
+			if err := yaml.Unmarshal(buf.Bytes(), &decoded); err != nil {
+				t.Fatalf("unmarshaling YAML output: %v", err)
+			}
+			if len(decoded) != len(tt.notes) {
+				t.Fatalf("decoded %d notes, want %d", len(decoded), len(tt.notes))
+			}
+			for i, n := range decoded {
+				want := tt.notes[i]
+				if n.Name != want.Name || n.Description != want.Description || n.Note != want.Note {
+					t.Errorf("decoded note %d = %+v, want %+v", i, n, want)
+				}
+				if strings.Join(n.Tags, ",") != strings.Join(want.Tags, ",") {
+					t.Errorf("decoded note %d tags = %v, want %v", i, n.Tags, want.Tags)
+				}
+			}
+		})
+	}
+}
+
+func TestFormatYAMLWriteError(t *testing.T) {
+	err := FormatYAML(&failingWriter{}, []notes.Note{makeNote("alpha", "", "")})
+	if err == nil {
+		t.Fatal("FormatYAML returned nil error for failing writer")
 	}
 }
 

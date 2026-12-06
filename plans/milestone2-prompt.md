@@ -46,9 +46,9 @@ Read the following:
 
 - `docs/cli-design.md`
 - `plans/milestone2.md`
-- `internal/notes/select.go`
+- `internal/notes/notes.go`
 
-Implement **Step 4 ** in `internal/notes/notes_test.go`.
+Implement **Step 4** in `internal/notes/notes_test.go`.
 
 **STOP** when you are done with **Step 4**.
 
@@ -58,9 +58,9 @@ Read the following:
 
 - `docs/cli-design.md`
 - `plans/milestone2.md`
-- `internal/notes/select.go`
+- `internal/notes/notes.go`
 
-Implement **Step 5 ** in `internal/output/output.go`.
+Implement **Step 5** in `internal/output/output.go`.
 
 **STOP** when you are done with **Step 5**.
 
@@ -70,9 +70,9 @@ Read the following:
 
 - `docs/cli-design.md`
 - `plans/milestone2.md`
-- `internal/notes/select.go`
+- `internal/notes/notes.go`
 
-Implement **Step 6 ** in `internal/output/output.go`.
+Implement **Step 6** in `internal/output/output.go`.
 
 **STOP** when you are done with **Step 6**.
 
@@ -82,9 +82,21 @@ Read the following:
 
 - `docs/cli-design.md`
 - `plans/milestone2.md`
-- `internal/notes/select.go`
+- `internal/notes/notes.go`
 
-Implement **Step 7 ** in `internal/output/output.go`.
+Implement **Step 7** in `internal/output/output.go`.
 
 **STOP** when you are done with **Step 7**.
+
+## Prompt 8 (Step 8)
+
+Read the following:
+
+- `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/notes.go`
+
+Implement **Step 8** in `internal/output/output.go`.
+
+**STOP** when you are done with **Step 8**.
 

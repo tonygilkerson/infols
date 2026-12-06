@@ -1,0 +1,14 @@
+# Milestone 2 Prompts
+
+Give Pi each prompt one at a time. Run `/new` before each prompt to start a fresh session.
+
+## Prompt 1 (Step 1)
+
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 1** from `plans/milestone3.md`.
