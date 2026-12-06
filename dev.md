@@ -14,7 +14,7 @@ direnv allow
 
 ```sh
 # run
-go run cmd/infols/main list
+go run cmd/infols/main.go
 
 # Install
 go install ./cmd/infols

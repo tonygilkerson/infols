@@ -53,6 +53,22 @@ func TestFormatTable(t *testing.T) {
 				"3    gamma                no tags\n",
 		},
 		{
+			name: "long description truncated with ellipsis",
+			notes: []notes.Note{
+				makeNote("alpha", strings.Repeat("a", 78)+"bcd", ""),
+			},
+			want: "IDX  NAME   TAGS  DESCRIPTION\n" +
+				"1    alpha        " + strings.Repeat("a", 78) + "bc...\n",
+		},
+		{
+			name: "description of exactly 80 characters is not truncated",
+			notes: []notes.Note{
+				makeNote("beta", strings.Repeat("b", 80), ""),
+			},
+			want: "IDX  NAME  TAGS  DESCRIPTION\n" +
+				"1    beta        " + strings.Repeat("b", 80) + "\n",
+		},
+		{
 			name: "empty name tags and description",
 			notes: []notes.Note{
 				{},

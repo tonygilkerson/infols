@@ -12,10 +12,26 @@ import (
 	"github.com/tonygilkerson/infols/internal/notes"
 )
 
+// maxDescriptionLen is the maximum number of characters of a note
+// Description shown in the table before truncation with an ellipsis.
+const maxDescriptionLen = 80
+
+// truncateDescription shortens s to at most maxDescriptionLen characters,
+// appending "..." to indicate truncation. Strings no longer than
+// maxDescriptionLen are returned unchanged.
+func truncateDescription(s string) string {
+	runes := []rune(s)
+	if len(runes) <= maxDescriptionLen {
+		return s
+	}
+	return string(runes[:maxDescriptionLen]) + "..."
+}
+
 // FormatTable writes a compact one-line-per-note table of notes with a
 // display index column (1..N), followed by Name, Tags, and Description.
-// The 1..N column is purely a visual row number; selection flags still use
-// 0-based indices.
+// Descriptions longer than 80 characters are truncated and suffixed with
+// "...". The 1..N column is purely a visual row number; selection flags
+// still use 0-based indices.
 func FormatTable(w io.Writer, notes []notes.Note) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
@@ -28,7 +44,7 @@ func FormatTable(w io.Writer, notes []notes.Note) error {
 			i+1,
 			n.Name,
 			strings.Join(n.Tags, ", "),
-			n.Description,
+			truncateDescription(n.Description),
 		); err != nil {
 			return fmt.Errorf("writing table row %d: %w", i, err)
 		}
