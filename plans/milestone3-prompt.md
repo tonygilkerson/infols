@@ -12,3 +12,25 @@ Read the following:
 - `docs/models/note.md`
 
 Implement only **Step 1** from `plans/milestone3.md`.
+
+## Prompt 2 (Step 2)
+
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 2** from `plans/milestone3.md`.
+
+## Prompt 3 (Step 3)
+
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 3** from `plans/milestone3.md`.

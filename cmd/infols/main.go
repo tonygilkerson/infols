@@ -5,6 +5,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
+	"strings"
+
+	"github.com/tonygilkerson/infols/internal/notes"
+	"github.com/tonygilkerson/infols/internal/output"
 )
 
 // config holds the CLI flags parsed from the command line.
@@ -28,9 +33,51 @@ func main() {
 		os.Exit(2)
 	}
 
-	// TODO(milestone3 step 3): wire file resolution, loading, filtering,
-	// selection, and output formatters.
-	_ = cfg
+	selector, err := parseSelector(cfg.args)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "infols: %v\n", err)
+		os.Exit(2)
+	}
+
+	if err := run(cfg, selector, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "infols: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+// run resolves the notes file, loads and filters the notes, applies the
+// selector, and writes the result to out using the appropriate formatter.
+func run(cfg config, selector string, out io.Writer) error {
+	path, err := notes.ResolvePath(cfg.file)
+	if err != nil {
+		return err
+	}
+
+	all, err := notes.LoadFile(path)
+	if err != nil {
+		return err
+	}
+
+	matches := notes.Filter(all, notes.FilterOptions{
+		Query: cfg.query,
+		Name:  cfg.name,
+		Tag:   cfg.tag,
+		Note:  cfg.note,
+	})
+
+	selected, single, err := notes.Select(matches, selector)
+	if err != nil {
+		return err
+	}
+
+	switch {
+	case single:
+		return output.FormatDetail(out, selected[0])
+	case cfg.asYAML:
+		return output.FormatYAML(out, selected)
+	default:
+		return output.FormatTable(out, selected)
+	}
 }
 
 // printUsage writes the usage message, including usage examples, to out.
@@ -60,13 +107,53 @@ Examples:
     infols -f foo 3:     # from index 3 to the end
     infols -f foo 1:4    # matches at indices 1, 2, and 3
 
-  Show full details for a single note by index:
+  Show full details for a single note by index (index applies to matched
+  results and must be a non-negative integer within range):
     infols -f foo 3
+    infols 0
 
   Use a specific notes file (resolution order: -file flag, INFOLS_FILE env var,
   ./infols.yaml, then ~/.config/infols/infols.yaml):
     infols -file ~/notes/infra.yaml -f dns
 `)
+}
+
+// parseSelector validates the optional trailing positional argument, which
+// selects a single note by index ("n") or a subset using 0-based Go slice
+// semantics ("start:end", ":end", "start:"). It returns the selector string
+// (empty when no positional argument was given) or an error for malformed
+// values such as non-integer or negative indexes and bounds.
+func parseSelector(args []string) (string, error) {
+	if len(args) == 0 {
+		return "", nil
+	}
+	if len(args) > 1 {
+		return "", fmt.Errorf("expected at most one index or slice argument, got %d", len(args))
+	}
+
+	sel := args[0]
+	if !strings.Contains(sel, ":") {
+		idx, err := strconv.Atoi(sel)
+		if err != nil || idx < 0 {
+			return "", fmt.Errorf("invalid selector %q: expected index or slice like start:end", sel)
+		}
+		return sel, nil
+	}
+
+	startStr, endStr, _ := strings.Cut(sel, ":")
+	if strings.Contains(endStr, ":") {
+		return "", fmt.Errorf("invalid selector %q: expected slice like start:end", sel)
+	}
+	for _, bound := range []string{startStr, endStr} {
+		if bound == "" {
+			continue
+		}
+		v, err := strconv.Atoi(bound)
+		if err != nil || v < 0 {
+			return "", fmt.Errorf("invalid selector %q: slice bounds must be non-negative integers", sel)
+		}
+	}
+	return sel, nil
 }
 
 // parseFlags parses the command-line arguments using the standard-library

@@ -65,3 +65,42 @@ func TestParseFlags(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSelector(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		{name: "no positional args", args: nil, want: ""},
+		{name: "single index", args: []string{"3"}, want: "3"},
+		{name: "zero index", args: []string{"0"}, want: "0"},
+		{name: "slice start:end", args: []string{"1:4"}, want: "1:4"},
+		{name: "slice :end", args: []string{":3"}, want: ":3"},
+		{name: "slice start:", args: []string{"3:"}, want: "3:"},
+		{name: "slice all omitted", args: []string{":"}, want: ":"},
+		{name: "non-integer index", args: []string{"1.5"}, wantErr: true},
+		{name: "non-numeric index", args: []string{"abc"}, wantErr: true},
+		{name: "negative index", args: []string{"-1"}, wantErr: true},
+		{name: "non-numeric slice bound", args: []string{"a:b"}, wantErr: true},
+		{name: "negative slice bound", args: []string{"-1:2"}, wantErr: true},
+		{name: "multiple colons", args: []string{"1:2:3"}, wantErr: true},
+		{name: "multiple positional args", args: []string{"1", "2"}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := parseSelector(tt.args)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSelector(%v) error = %v, wantErr %v", tt.args, err, tt.wantErr)
+			}
+			if tt.wantErr {
+				return
+			}
+			if got != tt.want {
+				t.Errorf("parseSelector(%v) = %q, want %q", tt.args, got, tt.want)
+			}
+		})
+	}
+}
