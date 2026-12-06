@@ -64,7 +64,7 @@ Implement **Step 5 ** in `internal/output/output.go`.
 
 **STOP** when you are done with **Step 5**.
 
-## Prompt 5 (Step 5)
+## Prompt 6 (Step 6)
 
 Read the following:
 
@@ -72,6 +72,19 @@ Read the following:
 - `plans/milestone2.md`
 - `internal/notes/select.go`
 
-Implement **Step 5 ** in `internal/output/output.go`.
+Implement **Step 6 ** in `internal/output/output.go`.
 
-**STOP** when you are done with **Step 5**.
+**STOP** when you are done with **Step 6**.
+
+## Prompt 7 (Step 7)
+
+Read the following:
+
+- `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/select.go`
+
+Implement **Step 7 ** in `internal/output/output.go`.
+
+**STOP** when you are done with **Step 7**.
+

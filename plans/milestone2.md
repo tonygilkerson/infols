@@ -11,6 +11,6 @@ Add case-insensitive substring filtering, 1-based result selection, and terminal
   - In unit tests, pass a `bytes.Buffer` as the `io.Writer` to assert column headers, 1..N numbering, tags formatting, descriptions, and empty-slice behavior.
   - Keep the package implementation in a single file (such as `internal/output/output.go`) and its tests in `internal/output/output_test.go`.
   - the `1..N` column is purely a display row number (1, 2, ...) while selection flags still use 0-based indices—or whether the `1..N` display is strictly a visual table index.
-- [ ] 6. Implement a detail formatter in `internal/output` that prints full note fields (`Name`, `Tags`, `Description`, and full `Note` text) for a selected or full-detail note.
+- [X] 6. Implement a detail formatter in `internal/output` that prints full note fields (`Name`, `Tags`, `Description`, and full `Note` text) for a selected or full-detail note.
 - [ ] 7. Implement a YAML formatter in `internal/output` using `go.yaml.in/yaml/v4` to marshal matched or selected notes when `-yaml` is set.
 - [ ] 8. Add unit tests in `internal/output` verifying table rows, full detail output, and `-yaml` serialization.
