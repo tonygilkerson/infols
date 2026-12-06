@@ -24,14 +24,14 @@
 - When multiple filter flags are given, a note must satisfy all active filters.
 - When multiple notes match and no positional argument is given, all matching notes are displayed.
 
-### 0-Based Go Slice & Single-Item Rules
+### Go Slice & Single-Item Rules
 
 - **Slice syntax (`start:end`, `:end`, `start:`):** Follows 0-based Go slice semantics (`[start:end)`): `start` is inclusive, `end` is exclusive, omitting `start` defaults to `0`, and omitting `end` defaults to `len(matches)`.
   - `infols -f foo :3` — first 3 matching items (`matches[:3]`)
   - `infols -f foo 3:` — items from index `3` through the end (`matches[3:]`)
   - `infols -f foo 1:4` — items at indices `1`, `2`, and `3` (`matches[1:4]`)
-- **Single-item selector (`n`):** A non-negative integer argument (such as `infols -f foo 3`) selects `matches[3]` and prints full note details (`Name`, `Tags`, `Description`, and full `Note` body).
-- **Out-of-range or malformed syntax:** Return a clear error message to `stderr` and exit non-zero if a slice expression is malformed (for example, `4:1` or negative bounds) or out of range for `matches`.
+- **Single-item selector (`n`):** A positive (1-based) integer argument (such as `infols -f foo 3`) selects the `n`th matching item (`matches[n-1]`) and prints full note details (`Name`, `Tags`, `Description`, and full `Note` body). `0` is invalid; use slice syntax for 0-based access.
+- **Out-of-range or malformed syntax:** Return a clear error message to `stderr` and exit non-zero if a slice expression is malformed (for example, `4:1` or negative bounds), if the single-item index is `0` or negative, or if the selector is out of range for `matches`.
 
 ## File Resolution Order
 

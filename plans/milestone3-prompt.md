@@ -46,12 +46,22 @@ Read the following:
 
 Implement only **Step 4** from `plans/milestone3.md`.
 
-I found a bug
 Read the following:
 
-- `plans/milestone3.md`
 - `docs/overview.md`
 - `docs/cli-design.md`
 - `docs/models/note.md`
 
-Implement only **Step 4** from `plans/milestone3.md`.
+There is a bug that I want you to fix. When an index argument is supplied like this:
+
+```sh
+infols -f foo 2
+```
+
+It should return the second item in the list, the row that has 2 in the index column.  Currently it is treating the list as a 0-based list.  The 0-base list is to be used with a slice is provided. Something like this:
+
+```sh
+infols -f foo :3
+```
+
+When a slice is provided as an argument then use the Go based rules for slice indexing.

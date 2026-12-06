@@ -10,7 +10,8 @@ import (
 //
 // It supports 0-based Go slice syntax ("start:end", ":end", "start:") with
 // start inclusive and end exclusive, and a single-item selector ("n") that
-// selects exactly one note for a full detail view.
+// selects exactly one note for a full detail view using 1-based indexing
+// ("1" selects the first matched note).
 //
 // It returns the selected notes, whether a single item was chosen, and an
 // error for malformed or out-of-range selectors.
@@ -21,13 +22,13 @@ func Select(notes []Note, selector string) ([]Note, bool, error) {
 
 	if !strings.Contains(selector, ":") {
 		idx, err := strconv.Atoi(selector)
-		if err != nil || idx < 0 {
-			return nil, false, fmt.Errorf("invalid selector %q: expected index or slice like start:end", selector)
+		if err != nil || idx < 1 {
+			return nil, false, fmt.Errorf("invalid selector %q: index must be a positive integer or slice like start:end", selector)
 		}
-		if idx >= len(notes) {
+		if idx > len(notes) {
 			return nil, false, fmt.Errorf("index %d out of range: %d note(s) matched", idx, len(notes))
 		}
-		return []Note{notes[idx]}, true, nil
+		return []Note{notes[idx-1]}, true, nil
 	}
 
 	startStr, endStr, ok := strings.Cut(selector, ":")

@@ -153,7 +153,7 @@ func TestRunEmptyMatchsWithIndex(t *testing.T) {
 	if err := os.WriteFile(path, []byte("- Name: Alpha\n  Note: body\n"), 0o600); err != nil {
 		t.Fatalf("writing fixture: %v", err)
 	}
-	err := run(config{file: path, name: "zzz"}, "0", io.Discard)
+	err := run(config{file: path, name: "zzz"}, "1", io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "no notes match") {
 		t.Errorf("run() error = %v, want no-notes-match error", err)
 	}
@@ -168,7 +168,8 @@ func TestParseSelector(t *testing.T) {
 	}{
 		{name: "no positional args", args: nil, want: ""},
 		{name: "single index", args: []string{"3"}, want: "3"},
-		{name: "zero index", args: []string{"0"}, want: "0"},
+		{name: "first index", args: []string{"1"}, want: "1"},
+		{name: "zero index", args: []string{"0"}, wantErr: true},
 		{name: "slice start:end", args: []string{"1:4"}, want: "1:4"},
 		{name: "slice :end", args: []string{":3"}, want: ":3"},
 		{name: "slice start:", args: []string{"3:"}, want: "3:"},
