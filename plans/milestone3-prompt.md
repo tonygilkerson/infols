@@ -34,3 +34,24 @@ Read the following:
 - `docs/models/note.md`
 
 Implement only **Step 3** from `plans/milestone3.md`.
+
+## Prompt 4 (Step 4)
+
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 4** from `plans/milestone3.md`.
+
+I found a bug
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 4** from `plans/milestone3.md`.

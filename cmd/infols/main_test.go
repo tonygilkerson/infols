@@ -2,7 +2,10 @@ package main
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -63,6 +66,96 @@ func TestParseFlags(t *testing.T) {
 				t.Errorf("parseFlags() = %+v, want %+v", cfg, tt.want)
 			}
 		})
+	}
+}
+
+func TestRunErrors(t *testing.T) {
+	writeFile := func(t *testing.T, name, content string) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatalf("writing %s: %v", name, err)
+		}
+		return path
+	}
+
+	sample := `- Name: Alpha
+  Tags: [ "foo" ]
+  Description: First note
+  Note: alpha body
+`
+
+	tests := []struct {
+		name    string
+		file    string // "missing" skips file creation
+		content string
+		cfg     config
+		wantErr string
+	}{
+		{
+			name:    "missing file",
+			file:    "missing",
+			cfg:     config{},
+			wantErr: `reading file`,
+		},
+		{
+			name:    "invalid YAML",
+			content: "\tthis: is: not: valid: yaml: [\n",
+			cfg:     config{},
+			wantErr: `parsing YAML`,
+		},
+		{
+			name:    "empty file without filters",
+			content: "",
+			cfg:     config{},
+			wantErr: `no notes found in`,
+		},
+		{
+			name:    "no match with query",
+			content: sample,
+			cfg:     config{query: "zzz"},
+			wantErr: `no notes match the given filters in`,
+		},
+		{
+			name:    "no match with index selector",
+			content: sample,
+			cfg:     config{name: "zzz"},
+			wantErr: `no notes match the given filters in`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := tt.cfg
+			if tt.file != "missing" {
+				cfg.file = writeFile(t, "infols.yaml", tt.content)
+			} else {
+				cfg.file = filepath.Join(t.TempDir(), "missing.yaml")
+			}
+			var out strings.Builder
+			err := run(cfg, "", &out)
+			if err == nil {
+				t.Fatalf("run() error = nil, want error containing %q", tt.wantErr)
+			}
+			if !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("run() error = %q, want substring %q", err, tt.wantErr)
+			}
+			if out.Len() != 0 {
+				t.Errorf("run() wrote %q to stdout, want nothing", out.String())
+			}
+		})
+	}
+}
+
+func TestRunEmptyMatchsWithIndex(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "infols.yaml")
+	if err := os.WriteFile(path, []byte("- Name: Alpha\n  Note: body\n"), 0o600); err != nil {
+		t.Fatalf("writing fixture: %v", err)
+	}
+	err := run(config{file: path, name: "zzz"}, "0", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "no notes match") {
+		t.Errorf("run() error = %v, want no-notes-match error", err)
 	}
 }
 

@@ -64,6 +64,9 @@ func run(cfg config, selector string, out io.Writer) error {
 		Tag:   cfg.tag,
 		Note:  cfg.note,
 	})
+	if len(matches) == 0 {
+		return noMatchesError(cfg, path)
+	}
 
 	selected, single, err := notes.Select(matches, selector)
 	if err != nil {
@@ -78,6 +81,15 @@ func run(cfg config, selector string, out io.Writer) error {
 	default:
 		return output.FormatTable(out, selected)
 	}
+}
+
+// noMatchesError reports a clear, actionable error for an empty match set,
+// distinguishing an empty or filterless result from a filter miss.
+func noMatchesError(cfg config, path string) error {
+	if cfg.query == "" && cfg.name == "" && cfg.tag == "" && cfg.note == "" {
+		return fmt.Errorf("no notes found in %q", path)
+	}
+	return fmt.Errorf("no notes match the given filters in %q", path)
 }
 
 // printUsage writes the usage message, including usage examples, to out.
