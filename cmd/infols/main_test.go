@@ -7,7 +7,124 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
+
+	"github.com/tonygilkerson/infols/internal/notes"
 )
+
+// integrationFixture is the notes fixture used by the end-to-end run tests.
+const integrationFixture = `- Name: Alpha
+  Tags: [ "foo" ]
+  Description: apple note
+  Note: first foo body
+- Name: Bravo
+  Tags: [ "foo", "bar" ]
+  Description: banana note
+  Note: second foo body
+- Name: Charlie
+  Tags: [ "baz" ]
+  Description: cherry note
+  Note: third body
+- Name: Delta
+  Tags: [ "foo" ]
+  Description: date note
+  Note: fourth foo body
+`
+
+func writeFixture(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "infols.yaml")
+	if err := os.WriteFile(path, []byte(integrationFixture), 0o600); err != nil {
+		t.Fatalf("writing fixture: %v", err)
+	}
+	return path
+}
+
+func TestRunIntegration(t *testing.T) {
+	t.Run("default listing prints table of all notes", func(t *testing.T) {
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t)}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		got := out.String()
+		for _, want := range []string{"IDX", "NAME", "TAGS", "DESCRIPTION", "Alpha", "Bravo", "Charlie", "Delta"} {
+			if !strings.Contains(got, want) {
+				t.Errorf("default listing missing %q in:\n%s", want, got)
+			}
+		}
+	})
+
+	t.Run("-f filter shows only matching notes", func(t *testing.T) {
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: "foo"}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		got := out.String()
+		for _, name := range []string{"Alpha", "Bravo", "Delta"} {
+			if !strings.Contains(got, name) {
+				t.Errorf("filtered listing missing %q in:\n%s", name, got)
+			}
+		}
+		if strings.Contains(got, "Charlie") {
+			t.Errorf("filtered listing should not contain Charlie:\n%s", got)
+		}
+	})
+
+	t.Run("index selector prints full details of nth match", func(t *testing.T) {
+		// "foo" matches Alpha, Bravo, and Delta; index 3 is Delta.
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: "foo"}, "3", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		want := "Name: Delta\nTags: foo\nDescription: date note\nNote:\nfourth foo body\n"
+		if got := out.String(); got != want {
+			t.Errorf("run() output =\n%q\nwant\n%q", got, want)
+		}
+	})
+
+	t.Run("-yaml outputs matched notes as YAML", func(t *testing.T) {
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: "foo", asYAML: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		var got []notes.Note
+		if err := yaml.Unmarshal([]byte(out.String()), &got); err != nil {
+			t.Fatalf("unmarshaling YAML output: %v (output: %q)", err, out.String())
+		}
+		wantNames := []string{"Alpha", "Bravo", "Delta"}
+		if len(got) != len(wantNames) {
+			t.Fatalf("got %d notes, want %d (output: %q)", len(got), len(wantNames), out.String())
+		}
+		for i, name := range wantNames {
+			if got[i].Name != name {
+				t.Errorf("note %d name = %q, want %q", i, got[i].Name, name)
+			}
+		}
+	})
+
+	t.Run("index out of range fails cleanly", func(t *testing.T) {
+		var out strings.Builder
+		err := run(config{file: writeFixture(t), query: "foo"}, "9", &out)
+		if err == nil {
+			t.Fatalf("run() error = nil, want out-of-range error")
+		}
+		if out.Len() != 0 {
+			t.Errorf("run() wrote %q to stdout, want nothing", out.String())
+		}
+	})
+
+	t.Run("malformed selector and unreadable file fail cleanly", func(t *testing.T) {
+		selector, err := parseSelector([]string{"abc"})
+		if err == nil {
+			t.Fatalf("parseSelector() error = nil, want error")
+		}
+		var out strings.Builder
+		if err := run(config{file: filepath.Join(t.TempDir(), "missing.yaml")}, selector, &out); err == nil {
+			t.Errorf("run() error = nil, want missing-file error")
+		}
+	})
+}
 
 func TestParseFlags(t *testing.T) {
 	tests := []struct {

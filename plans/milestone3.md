@@ -7,5 +7,5 @@ Wire standard-library `flag` parsing, positional index handling, and exit codes 
   - Be sure to update help in the command usage examples.
 - [x] 3. Wire file resolution, `LoadFile`, filtering, selection, and `internal/output` formatters together in `cmd/infols` for default list mode, filtered list mode, index detail mode, and `-yaml` mode.
 - [x] 4. Handle empty match sets and missing/unreadable YAML files consistently with clear `stderr` messages and non-zero exit codes.
-- [ ] 5. Add CLI/integration tests covering default listing, `-f` filtering, `infols -f foo 3` index lookup, `-yaml` output, and invalid argument/file errors.
+- [x] 5. Add CLI/integration tests covering default listing, `-f` filtering, `infols -f foo 3` index lookup, `-yaml` output, and invalid argument/file errors.
 - [ ] 6. Run a final pass with `gofmt -l .`, `go vet ./...`, and `go test ./...`, and verify `AGENT.md` and `docs/` match the finished CLI.

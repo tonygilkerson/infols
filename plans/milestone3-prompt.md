@@ -65,3 +65,15 @@ infols -f foo :3
 ```
 
 When a slice is provided as an argument then use the Go based rules for slice indexing.
+
+
+## Prompt 5 (Step 5)
+
+Read the following:
+
+- `plans/milestone3.md`
+- `docs/overview.md`
+- `docs/cli-design.md`
+- `docs/models/note.md`
+
+Implement only **Step 5** from `plans/milestone3.md`.
