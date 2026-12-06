@@ -10,7 +10,7 @@ See [docs](docs/overview.md) for more info.
 infols [flags] [slice|index]
 ```
 
-Running `infols` with no flags lists matching notes in a compact table. A trailing positional argument selects a Go-style slice (`start:end`, `:end`, `start:`) or a single note by 0-based index.
+Running `infols` with no flags lists matching notes in a compact table. A trailing positional argument selects a Go-style slice (`start:end`, `:end`, `start:`) or a single note by 1-based index.
 
 ### Flags
 
@@ -59,10 +59,11 @@ $ infols -f foo 3:     # from index 3 to the end
 $ infols -f foo 1:4    # matches at indices 1, 2, and 3
 ```
 
-Show full details for a single note by index:
+Show full details for a single note by index (1-based; applies to matched results):
 
 ```console
-$ infols -f foo 3
+$ infols -f foo 3     # third matched note
+$ infols 1            # first note
 ```
 
 Use a specific notes file (resolution order: `-file` flag, `INFOLS_FILE` env var, `./infols.yaml`, then `~/.config/infols/infols.yaml`):

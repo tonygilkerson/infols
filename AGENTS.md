@@ -13,7 +13,7 @@ Go CLI for searching, filtering, and viewing short reference notes stored in `in
 - `docs/`: Schema notes, CLI usage examples, and milestone notes
 - `cmd/infols/`: CLI entry point, subcommands, and standard-library flag parsing
 - `internal/notes/`: Note data models, `infols.yaml` loading/validation, and search/filter logic
-- `internal/output/`: Human-readable terminal and JSON output formatters
+- `internal/output/`: Human-readable terminal table, note detail, and YAML output formatters
 
 ## Go & CLI Conventions
 

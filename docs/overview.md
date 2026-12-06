@@ -5,7 +5,7 @@
 ## Core Purpose & Workflow
 
 * **Primary Use Case:** Quickly locate and read concise text snippets straight from the shell.
-* **Terminal ergonomics:** Prioritizes quick startup, clear output formatting (human-readable terminal views and structured modes like JSON), and predictable exit codes for scripting or piping.
+* **Terminal ergonomics:** Prioritizes quick startup, clear output formatting (human-readable terminal views and structured modes like YAML), and predictable exit codes for scripting or piping.
 
 ## Key Capabilities (Initial Scope)
 
