@@ -51,3 +51,27 @@ Read the following:
 Implement **Step 4 ** in `internal/notes/notes_test.go`.
 
 **STOP** when you are done with **Step 4**.
+
+## Prompt 5 (Step 5)
+
+Read the following:
+
+- `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/select.go`
+
+Implement **Step 5 ** in `internal/output/output.go`.
+
+**STOP** when you are done with **Step 5**.
+
+## Prompt 5 (Step 5)
+
+Read the following:
+
+- `docs/cli-design.md`
+- `plans/milestone2.md`
+- `internal/notes/select.go`
+
+Implement **Step 5 ** in `internal/output/output.go`.
+
+**STOP** when you are done with **Step 5**.
