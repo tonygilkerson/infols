@@ -57,7 +57,7 @@ func TestRunIntegration(t *testing.T) {
 
 	t.Run("-f filter shows only matching notes", func(t *testing.T) {
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: "foo"}, "", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		got := out.String()
@@ -71,10 +71,27 @@ func TestRunIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("repeated -f values AND together", func(t *testing.T) {
+		// "foo" matches Alpha, Bravo, Delta; adding "apple" keeps only Alpha.
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo", "apple"}}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		got := out.String()
+		if !strings.Contains(got, "Alpha") {
+			t.Errorf("filtered listing missing Alpha:\n%s", got)
+		}
+		for _, name := range []string{"Bravo", "Charlie", "Delta"} {
+			if strings.Contains(got, name) {
+				t.Errorf("filtered listing should not contain %s:\n%s", name, got)
+			}
+		}
+	})
+
 	t.Run("index selector prints full details of nth match", func(t *testing.T) {
 		// "foo" matches Alpha, Bravo, and Delta; index 3 is Delta.
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: "foo"}, "3", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "3", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		want := "Name: Delta\nTags: foo\nDescription: date note\nNote:\nfourth foo body\n"
@@ -85,7 +102,7 @@ func TestRunIntegration(t *testing.T) {
 
 	t.Run("-yaml outputs matched notes as YAML", func(t *testing.T) {
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: "foo", asYAML: true}, "", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, asYAML: true}, "", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		var got []notes.Note
@@ -105,7 +122,7 @@ func TestRunIntegration(t *testing.T) {
 
 	t.Run("index out of range fails cleanly", func(t *testing.T) {
 		var out strings.Builder
-		err := run(config{file: writeFixture(t), query: "foo"}, "9", &out)
+		err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "9", &out)
 		if err == nil {
 			t.Fatalf("run() error = nil, want out-of-range error")
 		}
@@ -141,12 +158,12 @@ func TestParseFlags(t *testing.T) {
 		{
 			name: "query flag",
 			argv: []string{"-f", "foo"},
-			want: config{query: "foo"},
+			want: config{query: repeatableFlag{"foo"}},
 		},
 		{
 			name: "all filters",
 			argv: []string{"-f", "q", "-name", "n", "-tag", "t", "-note", "b"},
-			want: config{query: "q", name: "n", tag: "t", note: "b"},
+			want: config{query: repeatableFlag{"q"}, name: repeatableFlag{"n"}, tag: repeatableFlag{"t"}, note: repeatableFlag{"b"}},
 		},
 		{
 			name: "yaml and file flags",
@@ -156,12 +173,26 @@ func TestParseFlags(t *testing.T) {
 		{
 			name: "flags with positional args",
 			argv: []string{"-f", "foo", "3"},
-			want: config{query: "foo", args: []string{"3"}},
+			want: config{query: repeatableFlag{"foo"}, args: []string{"3"}},
 		},
 		{
 			name: "double dash stops parsing",
 			argv: []string{"-f", "foo", "--", "-yaml"},
-			want: config{query: "foo", args: []string{"-yaml"}},
+			want: config{query: repeatableFlag{"foo"}, args: []string{"-yaml"}},
+		},
+		{
+			name: "repeated -name flag accumulates in order",
+			argv: []string{"-name", "foo", "-name", "bar"},
+			want: config{name: repeatableFlag{"foo", "bar"}},
+		},
+		{
+			name: "repeated flags accumulate in order",
+			argv: []string{"-f", "a", "-f", "b", "-tag", "x", "-tag", "y", "-note", "m", "-note", "n"},
+			want: config{
+				query: repeatableFlag{"a", "b"},
+				tag:   repeatableFlag{"x", "y"},
+				note:  repeatableFlag{"m", "n"},
+			},
 		},
 		{
 			name:    "unknown flag",
@@ -230,13 +261,13 @@ func TestRunErrors(t *testing.T) {
 		{
 			name:    "no match with query",
 			content: sample,
-			cfg:     config{query: "zzz"},
+			cfg:     config{query: repeatableFlag{"zzz"}},
 			wantErr: `no notes match the given filters in`,
 		},
 		{
 			name:    "no match with index selector",
 			content: sample,
-			cfg:     config{name: "zzz"},
+			cfg:     config{name: repeatableFlag{"zzz"}},
 			wantErr: `no notes match the given filters in`,
 		},
 	}
@@ -270,7 +301,7 @@ func TestRunEmptyMatchsWithIndex(t *testing.T) {
 	if err := os.WriteFile(path, []byte("- Name: Alpha\n  Note: body\n"), 0o600); err != nil {
 		t.Fatalf("writing fixture: %v", err)
 	}
-	err := run(config{file: path, name: "zzz"}, "1", io.Discard)
+	err := run(config{file: path, name: repeatableFlag{"zzz"}}, "1", io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "no notes match") {
 		t.Errorf("run() error = %v, want no-notes-match error", err)
 	}

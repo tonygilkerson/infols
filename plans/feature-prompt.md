@@ -39,3 +39,17 @@ What I want instead is for the filters be be ANDed together, such that `infols -
 * also there is more documentation in the markdown files under `docs/`
 
 Do **NOT** write any code, **ONLY** create a plan and save it in `plans/feature2.md`
+
+### Feat 2 Build 1
+
+Read `plans/feature2.md` and implement the first three stps
+
+1. Repeatable flag values in `cmd/infols/main.go`
+2. Slice-based filter options in `internal/notes/filter.go`
+3. Wire-up in `cmd/infols/main.go` (`run`)
+
+After you finish make sure you can build but the tests do NOT need to pass.  You will do that next but for now STOP after step 3.
+
+### Feat 2 Build 2
+
+Read `plans/feature2.md` and implement all the remaining steps starting with step `4 Tests`.  In a previous session you implemented the first three steps and in this session you are to finalize the feature.

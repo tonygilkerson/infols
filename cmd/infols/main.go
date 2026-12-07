@@ -12,14 +12,23 @@ import (
 	"github.com/tonygilkerson/infols/internal/output"
 )
 
+// repeatableFlag accumulates repeated string flag occurrences.
+type repeatableFlag []string
+
+func (r *repeatableFlag) String() string { return strings.Join(*r, ",") }
+func (r *repeatableFlag) Set(v string) error {
+	*r = append(*r, v)
+	return nil
+}
+
 // config holds the CLI flags parsed from the command line.
 type config struct {
-	file   string // -file: path to the YAML notes file
-	query  string // -f: search across all fields
-	name   string // -name: filter by name
-	tag    string // -tag: filter by tag
-	note   string // -note: filter by note content
-	asYAML bool   // -yaml: output matched notes as YAML
+	file   string         // -file: path to the YAML notes file
+	query  repeatableFlag // -f: search across all fields
+	name   repeatableFlag // -name: filter by name
+	tag    repeatableFlag // -tag: filter by tag
+	note   repeatableFlag // -note: filter by note content
+	asYAML bool           // -yaml: output matched notes as YAML
 	args   []string
 }
 
@@ -59,10 +68,10 @@ func run(cfg config, selector string, out io.Writer) error {
 	}
 
 	matches := notes.Filter(all, notes.FilterOptions{
-		Query: cfg.query,
-		Name:  cfg.name,
-		Tag:   cfg.tag,
-		Note:  cfg.note,
+		Query: []string(cfg.query),
+		Name:  []string(cfg.name),
+		Tag:   []string(cfg.tag),
+		Note:  []string(cfg.note),
 	})
 	if len(matches) == 0 {
 		return noMatchesError(cfg, path)
@@ -86,7 +95,7 @@ func run(cfg config, selector string, out io.Writer) error {
 // noMatchesError reports a clear, actionable error for an empty match set,
 // distinguishing an empty or filterless result from a filter miss.
 func noMatchesError(cfg config, path string) error {
-	if cfg.query == "" && cfg.name == "" && cfg.tag == "" && cfg.note == "" {
+	if len(cfg.query) == 0 && len(cfg.name) == 0 && len(cfg.tag) == 0 && len(cfg.note) == 0 {
 		return fmt.Errorf("no notes found in %q", path)
 	}
 	return fmt.Errorf("no notes match the given filters in %q", path)
@@ -103,8 +112,9 @@ Examples:
   List all notes:
     infols
 
-  Search across all fields:
+  Search across all fields (flags may be repeated; values combine with AND):
     infols -f kube
+    infols -f foo -f bar  # notes containing both foo and bar
 
   Filter by name, tag, or note content (filters combine with AND):
     infols -name docker
@@ -178,10 +188,10 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.SetOutput(out)
 	fs.Usage = func() { printUsage(fs, out) }
 	fs.StringVar(&cfg.file, "file", "", "path to the YAML notes file")
-	fs.StringVar(&cfg.query, "f", "", "case-insensitive substring search across all fields")
-	fs.StringVar(&cfg.name, "name", "", "case-insensitive substring filter on Name")
-	fs.StringVar(&cfg.tag, "tag", "", "case-insensitive substring filter on Tags")
-	fs.StringVar(&cfg.note, "note", "", "case-insensitive substring filter on Note")
+	fs.Var(&cfg.query, "f", "case-insensitive substring search across all fields (repeatable)")
+	fs.Var(&cfg.name, "name", "case-insensitive substring filter on Name (repeatable)")
+	fs.Var(&cfg.tag, "tag", "case-insensitive substring filter on Tags (repeatable)")
+	fs.Var(&cfg.note, "note", "case-insensitive substring filter on Note (repeatable)")
 	fs.BoolVar(&cfg.asYAML, "yaml", false, "output matched notes as YAML")
 
 	if err := fs.Parse(argv); err != nil {

@@ -11,17 +11,17 @@
 
 | Flag | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `-f` | string | `""` | Case-insensitive substring search across `Name`, `Tags`, `Description`, and `Note` |
-| `-name` | string | `""` | Case-insensitive substring filter on `Name` |
-| `-tag` | string | `""` | Case-insensitive substring filter on `Tags` |
-| `-note` | string | `""` | Case-insensitive substring filter on `Note` |
+| `-f` | repeatable string | `""` | Case-insensitive substring search across `Name`, `Tags`, `Description`, and `Note`; may be repeated, values combine with AND |
+| `-name` | repeatable string | `""` | Case-insensitive substring filter on `Name`; may be repeated, values combine with AND |
+| `-tag` | repeatable string | `""` | Case-insensitive substring filter on `Tags`; may be repeated, values combine with AND |
+| `-note` | repeatable string | `""` | Case-insensitive substring filter on `Note`; may be repeated, values combine with AND |
 | `-yaml` | bool | `false` | Output matched notes as YAML instead of a table |
 | `-file` | string | `""` | Path to the YAML notes file |
 
 ## Matching & Selection Rules
 
 - All text filters use case-insensitive substring matching by default.
-- When multiple filter flags are given, a note must satisfy all active filters.
+- A filter flag may be repeated; a note must match every occurrence of every given flag (all values AND together, both within a flag and across flags).
 - When multiple notes match and no positional argument is given, all matching notes are displayed.
 
 ### Go Slice & Single-Item Rules
