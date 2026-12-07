@@ -29,6 +29,7 @@ type config struct {
 	tag    repeatableFlag // -tag: filter by tag
 	note   repeatableFlag // -note: filter by note content
 	asYAML bool           // -yaml: output matched notes as YAML
+	path   bool           // -path: print resolved config file path and exit
 	args   []string
 }
 
@@ -59,6 +60,11 @@ func main() {
 func run(cfg config, selector string, out io.Writer) error {
 	path, err := notes.ResolvePath(cfg.file)
 	if err != nil {
+		return err
+	}
+
+	if cfg.path {
+		_, err := fmt.Fprintln(out, path)
 		return err
 	}
 
@@ -193,6 +199,7 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.Var(&cfg.tag, "tag", "case-insensitive substring filter on Tags (repeatable)")
 	fs.Var(&cfg.note, "note", "case-insensitive substring filter on Note (repeatable)")
 	fs.BoolVar(&cfg.asYAML, "yaml", false, "output matched notes as YAML")
+	fs.BoolVar(&cfg.path, "path", false, "print resolved config file path and exit")
 
 	if err := fs.Parse(argv); err != nil {
 		return config{}, err

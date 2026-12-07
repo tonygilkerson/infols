@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -345,4 +346,55 @@ func TestParseSelector(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunPathFlag(t *testing.T) {
+	t.Run("-path exits before loading, so a nonexistent file does not error", func(t *testing.T) {
+		missing := filepath.Join(t.TempDir(), "missing.yaml")
+		var out bytes.Buffer
+		// A nonexistent -file path would fail LoadFile; -path should not load it.
+		if err := run(config{file: missing, path: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), missing+"\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("-path prints explicit -file path", func(t *testing.T) {
+		file := writeFixture(t)
+		var out bytes.Buffer
+		if err := run(config{file: file, path: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), file+"\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("-path prints INFOLS_FILE path", func(t *testing.T) {
+		envPath := filepath.Join(t.TempDir(), "other.yaml")
+		t.Setenv("INFOLS_FILE", envPath)
+		var out bytes.Buffer
+		if err := run(config{path: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), envPath+"\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("-path returns error when no config file resolves", func(t *testing.T) {
+		t.Setenv("INFOLS_FILE", "")
+		t.Setenv("HOME", t.TempDir())
+		t.Chdir(t.TempDir())
+		var out bytes.Buffer
+		err := run(config{path: true}, "", &out)
+		if err == nil {
+			t.Fatal("run() error = nil, want resolution error")
+		}
+		if out.Len() != 0 {
+			t.Errorf("run() wrote %q, want no output", out.String())
+		}
+	})
 }

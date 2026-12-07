@@ -17,6 +17,7 @@
 | `-note` | repeatable string | `""` | Case-insensitive substring filter on `Note`; may be repeated, values combine with AND |
 | `-yaml` | bool | `false` | Output matched notes as YAML instead of a table |
 | `-file` | string | `""` | Path to the YAML notes file |
+| `-path` | bool | `false` | Print the resolved config file path and exit without loading or formatting notes |
 
 ## Matching & Selection Rules
 

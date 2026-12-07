@@ -53,3 +53,20 @@ After you finish make sure you can build but the tests do NOT need to pass.  You
 ### Feat 2 Build 2
 
 Read `plans/feature2.md` and implement all the remaining steps starting with step `4 Tests`.  In a previous session you implemented the first three steps and in this session you are to finalize the feature.
+
+## Feat 3
+
+Read the following:
+
+- `docs/cli-design.md`
+- `cmd/infols/main.go`
+- `internal/notes/notes.go`
+
+Add a `-path` boolean flag to the CLI in `cmd/infols/main.go` that prints the resolved config file path and exits early:
+
+- Register a `-path` boolean flag (`"print resolved config file path and exit"`) alongside `-file`.
+- Resolve the path using `notes.ResolvePath(cfg.file)` before loading notes.
+- When `-path` is set, write the resolved path followed by a newline to the output `io.Writer` (`stdout`) and return immediately without loading or formatting notes.
+- If `notes.ResolvePath` returns an error, propagate it cleanly so the CLI reports the error and exits non-zero.
+- Update `docs/cli.md` to document the `-path` flag.
+- Add unit tests in `cmd/infols/main_test.go` using `bytes.Buffer` (and `t.Setenv` / `t.TempDir` as needed) to verify `-path` output and error handling, then run `go test ./...`.
