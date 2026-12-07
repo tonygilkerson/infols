@@ -37,3 +37,5 @@ What I want instead is for the filters be be ANDed together, such that `infols -
 * Read the `internal/notes/filter.go` to understand how the current filter logic works.
 * If you need to understand how the CLI works you can read `docs/cli-design.md`
 * also there is more documentation in the markdown files under `docs/`
+
+Do **NOT** write any code, **ONLY** create a plan and save it in `plans/feature2.md`
