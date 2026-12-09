@@ -28,10 +28,9 @@ func truncateDescription(s string) string {
 }
 
 // FormatTable writes a compact one-line-per-note table of notes with a
-// display index column (1..N), followed by Name, Tags, and Description.
+// display index column (0..N-1), followed by Name, Tags, and Description.
 // Descriptions longer than 80 characters are truncated and suffixed with
-// "...". The 1..N column is purely a visual row number; selection flags
-// still use 0-based indices.
+// "...". The IDX column is 0-based and matches selector indices everywhere.
 func FormatTable(w io.Writer, notes []notes.Note) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 
@@ -41,7 +40,7 @@ func FormatTable(w io.Writer, notes []notes.Note) error {
 
 	for i, n := range notes {
 		if _, err := fmt.Fprintf(tw, "%d\t%s\t%s\t%s\n",
-			i+1,
+			i,
 			n.Name,
 			strings.Join(n.Tags, ", "),
 			truncateDescription(n.Description),

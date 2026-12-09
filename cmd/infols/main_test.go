@@ -89,10 +89,10 @@ func TestRunIntegration(t *testing.T) {
 		}
 	})
 
-	t.Run("index selector prints full details of nth match", func(t *testing.T) {
-		// "foo" matches Alpha, Bravo, and Delta; index 3 is Delta.
+	t.Run("index selector prints full details of selected match", func(t *testing.T) {
+		// "foo" matches Alpha, Bravo, and Delta; 0-based index 2 is Delta.
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "3", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "2", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		want := "Name: Delta\nTags: foo\nDescription: date note\nNote:\nfourth foo body\n"
@@ -352,8 +352,8 @@ func TestParseSelector(t *testing.T) {
 	}{
 		{name: "no positional args", args: nil, want: ""},
 		{name: "single index", args: []string{"3"}, want: "3"},
-		{name: "first index", args: []string{"1"}, want: "1"},
-		{name: "zero index", args: []string{"0"}, wantErr: true},
+		{name: "zero index is valid (0-based first note)", args: []string{"0"}, want: "0"},
+		{name: "large index passes validation", args: []string{"100"}, want: "100"},
 		{name: "slice start:end", args: []string{"1:4"}, want: "1:4"},
 		{name: "slice :end", args: []string{":3"}, want: ":3"},
 		{name: "slice start:", args: []string{"3:"}, want: "3:"},
@@ -457,7 +457,7 @@ func TestRunPinning(t *testing.T) {
 	t.Run("-pin adds the pin tag to the indexed note and confirms", func(t *testing.T) {
 		path := writeFixture(t)
 		var out strings.Builder
-		if err := run(config{file: path, pin: true}, "1", &out); err != nil {
+		if err := run(config{file: path, pin: true}, "0", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		if got, want := out.String(), "Pinned Alpha\n"; got != want {
@@ -495,7 +495,7 @@ func TestRunPinning(t *testing.T) {
 
 	t.Run("-pin is idempotent", func(t *testing.T) {
 		path := writeFixture(t)
-		if err := run(config{file: path, pin: true}, "1", io.Discard); err != nil {
+		if err := run(config{file: path, pin: true}, "0", io.Discard); err != nil {
 			t.Fatalf("first run() error = %v", err)
 		}
 		before, err := os.ReadFile(path)
@@ -503,7 +503,7 @@ func TestRunPinning(t *testing.T) {
 			t.Fatalf("ReadFile() error = %v", err)
 		}
 		var out strings.Builder
-		if err := run(config{file: path, pin: true}, "1", &out); err != nil {
+		if err := run(config{file: path, pin: true}, "0", &out); err != nil {
 			t.Fatalf("second run() error = %v", err)
 		}
 		if got, want := out.String(), "No change: Alpha already pinned\n"; got != want {
@@ -529,7 +529,7 @@ func TestRunPinning(t *testing.T) {
 			t.Fatalf("writing fixture: %v", err)
 		}
 		var out strings.Builder
-		if err := run(config{file: path, unpin: true}, "1", &out); err != nil {
+		if err := run(config{file: path, unpin: true}, "0", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		if got, want := out.String(), "Unpinned Alpha\n"; got != want {
@@ -547,7 +547,7 @@ func TestRunPinning(t *testing.T) {
 	t.Run("-unpin on an unpinned note is a no-op", func(t *testing.T) {
 		path := writeFixture(t)
 		var out strings.Builder
-		if err := run(config{file: path, unpin: true}, "1", &out); err != nil {
+		if err := run(config{file: path, unpin: true}, "0", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		if got, want := out.String(), "No change: Alpha already unpinned\n"; got != want {
@@ -587,7 +587,7 @@ func TestRunPinning(t *testing.T) {
 
 	t.Run("pinned notes are listable with -tag pin", func(t *testing.T) {
 		path := writeFixture(t)
-		if err := run(config{file: path, pin: true}, "1", io.Discard); err != nil {
+		if err := run(config{file: path, pin: true}, "0", io.Discard); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		var out strings.Builder

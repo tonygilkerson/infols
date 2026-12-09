@@ -25,7 +25,7 @@
 
 `-pin` and `-unpin` mutate the notes file by adding or removing the `pin` tag on the selected note(s):
 
-- A selector argument is required: `infols -f foo 1 -pin`, `infols -f foo 1:3 -unpin`. Omitting the selector is an error.
+- A selector argument is required: `infols -f foo 0 -pin`, `infols -f foo 1:3 -unpin`. Omitting the selector is an error.
 - `-pin` and `-unpin` are mutually exclusive, and neither may be combined with `-yaml` or `-path`.
 - Mutations are idempotent: pinning an already-pinned note (or unpinning an unpinned one) is a no-op.
 - A confirmation line is printed for each selected note (`Pinned <Name>`, `Unpinned <Name>`, or `No change: <Name> already pinned|unpinned`), and the file is written atomically (temp file + rename) only when something changed.
@@ -36,6 +36,7 @@
 - All text filters use case-insensitive substring matching by default.
 - A filter flag may be repeated; a note must match every occurrence of every given flag (all values AND together, both within a flag and across flags).
 - When multiple notes match and no positional argument is given, all matching notes are displayed.
+- The table `IDX` column is 0-based (`0..N-1`) and matches selector indices exactly.
 
 ### Go Slice & Single-Item Rules
 
@@ -43,8 +44,8 @@
   - `infols -f foo :3` — first 3 matching items (`matches[:3]`)
   - `infols -f foo 3:` — items from index `3` through the end (`matches[3:]`)
   - `infols -f foo 1:4` — items at indices `1`, `2`, and `3` (`matches[1:4]`)
-- **Single-item selector (`n`):** A positive (1-based) integer argument (such as `infols -f foo 3`) selects the `n`th matching item (`matches[n-1]`) and prints full note details (`Name`, `Tags`, `Description`, and full `Note` body). `0` is invalid; use slice syntax for 0-based access.
-- **Out-of-range or malformed syntax:** Return a clear error message to `stderr` and exit non-zero if a slice expression is malformed (for example, `4:1` or negative bounds), if the single-item index is `0` or negative, or if the selector is out of range for `matches`.
+- **Single-item selector (`n`):** A non-negative (0-based) integer argument (such as `infols -f foo 0`) selects the matching item at index `n` (`matches[n]`) and prints full note details (`Name`, `Tags`, `Description`, and full `Note` body). `0` selects the first matching item. Slice semantics are unchanged and remain 0-based.
+- **Out-of-range or malformed syntax:** Return a clear error message to `stderr` and exit non-zero if a slice expression is malformed (for example, `4:1` or negative bounds), if the single-item index is negative, or if the selector is out of range for `matches`.
 
 ## File Resolution Order
 

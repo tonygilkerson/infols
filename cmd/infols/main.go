@@ -191,10 +191,12 @@ Examples:
     infols -f foo 3:     # from index 3 to the end
     infols -f foo 1:4    # matches at indices 1, 2, and 3
 
-  Show full details for a single note by index (1-based; applies to matched
+  Show full details for a single note by index (0-based; applies to matched
   results and must be within range):
-    infols -f foo 3     # third matched note
-    infols 1            # first note
+    infols -f foo 0     # full details of the first matched note
+    infols 0            # first note
+
+  Both single-index and slice selectors are 0-based.
 
   Use a specific notes file (resolution order: -file flag, INFOLS_FILE env var,
   ./infols.yaml, then ~/.config/infols/infols.yaml):
@@ -202,7 +204,7 @@ Examples:
 
   Pin or unpin a note (adds or removes the "pin" tag; requires an index or
   slice argument, and cannot be combined with -yaml or -path):
-    infols -f foo 1 -pin      # pin the first match
+    infols -f foo 0 -pin      # pin the first match
     infols -f foo 1:3 -unpin  # unpin matches at indices 1 and 2
 
   List pinned notes:
@@ -211,10 +213,10 @@ Examples:
 }
 
 // parseSelector validates the optional trailing positional argument, which
-// selects a single note by 1-based index ("n") or a subset using 0-based Go
+// selects a single note by 0-based index ("n") or a subset using 0-based Go
 // slice semantics ("start:end", ":end", "start:"). It returns the selector
 // string (empty when no positional argument was given) or an error for
-// malformed values such as non-integer, non-positive, or negative values.
+// malformed values such as non-integer or negative values.
 func parseSelector(args []string) (string, error) {
 	if len(args) == 0 {
 		return "", nil
@@ -226,8 +228,8 @@ func parseSelector(args []string) (string, error) {
 	sel := args[0]
 	if !strings.Contains(sel, ":") {
 		idx, err := strconv.Atoi(sel)
-		if err != nil || idx < 1 {
-			return "", fmt.Errorf("invalid selector %q: index must be a positive integer or slice like start:end", sel)
+		if err != nil || idx < 0 {
+			return "", fmt.Errorf("invalid selector %q: index must be a non-negative integer or slice like start:end", sel)
 		}
 		return sel, nil
 	}

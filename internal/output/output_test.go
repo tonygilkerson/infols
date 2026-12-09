@@ -38,19 +38,19 @@ func TestFormatTable(t *testing.T) {
 				makeNote("alpha", "first note", "", "go", "cli"),
 			},
 			want: "IDX  NAME   TAGS     DESCRIPTION\n" +
-				"1    alpha  go, cli  first note\n",
+				"0    alpha  go, cli  first note\n",
 		},
 		{
-			name: "multiple notes with 1-based numbering and aligned columns",
+			name: "multiple notes with 0-based numbering and aligned columns",
 			notes: []notes.Note{
 				makeNote("alpha", "first", "", "go"),
 				makeNote("beta", "second", "", "yaml", "config"),
 				makeNote("gamma", "no tags", ""),
 			},
 			want: "IDX  NAME   TAGS          DESCRIPTION\n" +
-				"1    alpha  go            first\n" +
-				"2    beta   yaml, config  second\n" +
-				"3    gamma                no tags\n",
+				"0    alpha  go            first\n" +
+				"1    beta   yaml, config  second\n" +
+				"2    gamma                no tags\n",
 		},
 		{
 			name: "long description truncated with ellipsis",
@@ -58,7 +58,7 @@ func TestFormatTable(t *testing.T) {
 				makeNote("alpha", strings.Repeat("a", 78)+"bcd", ""),
 			},
 			want: "IDX  NAME   TAGS  DESCRIPTION\n" +
-				"1    alpha        " + strings.Repeat("a", 78) + "bc...\n",
+				"0    alpha        " + strings.Repeat("a", 78) + "bc...\n",
 		},
 		{
 			name: "description of exactly 80 characters is not truncated",
@@ -66,7 +66,7 @@ func TestFormatTable(t *testing.T) {
 				makeNote("beta", strings.Repeat("b", 80), ""),
 			},
 			want: "IDX  NAME  TAGS  DESCRIPTION\n" +
-				"1    beta        " + strings.Repeat("b", 80) + "\n",
+				"0    beta        " + strings.Repeat("b", 80) + "\n",
 		},
 		{
 			name: "empty name tags and description",
@@ -74,7 +74,7 @@ func TestFormatTable(t *testing.T) {
 				{},
 			},
 			want: "IDX  NAME  TAGS  DESCRIPTION\n" +
-				"1                \n",
+				"0                \n",
 		},
 	}
 
