@@ -2,6 +2,10 @@
 
 Thinks I would like to add.
 
-* Add the ability to pin a note. Something like `infols -p` lists all the pined notes.
-* Add ability to open the note in a browser
-* Add ability to add a node via the CLI.
+* [X] Add the ability to pin a note. 
+* [ ] Add ability to open the note in a browser
+* [ ] Add ability to add a node via the CLI.
+* [ ] Add ability to see the infols.yaml file being used
+* [ ] Add ability to show a unique list of tags
+* [ ] Maybe a quicker way to view pined notes, currently do `infols -tag=pin`
+* [ ] 
