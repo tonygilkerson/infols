@@ -3,6 +3,8 @@ package notes
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -245,4 +247,187 @@ func TestResolvePath_NoFileFound(t *testing.T) {
 	if _, err := ResolvePath(""); err == nil {
 		t.Fatal("ResolvePath(\"\") expected error when no file found, got nil")
 	}
+}
+
+func TestAddTag(t *testing.T) {
+	tests := []struct {
+		name        string
+		note        Note
+		tag         string
+		wantChanged bool
+		wantTags    []string
+	}{
+		{
+			name:        "add tag to nil tags",
+			note:        Note{Name: "a"},
+			tag:         "pin",
+			wantChanged: true,
+			wantTags:    []string{"pin"},
+		},
+		{
+			name:        "add tag to existing tags",
+			note:        makeNote("a", "", "", "foo"),
+			tag:         "pin",
+			wantChanged: true,
+			wantTags:    []string{"foo", "pin"},
+		},
+		{
+			name:        "add duplicate tag is a no-op",
+			note:        makeNote("a", "", "", "pin"),
+			tag:         "pin",
+			wantChanged: false,
+			wantTags:    []string{"pin"},
+		},
+		{
+			name:        "add case-insensitive duplicate tag is a no-op",
+			note:        makeNote("a", "", "", "PIN"),
+			tag:         "pin",
+			wantChanged: false,
+			wantTags:    []string{"PIN"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			note := tt.note
+			changed := AddTag(&note, tt.tag)
+			if changed != tt.wantChanged {
+				t.Errorf("AddTag() changed = %v, want %v", changed, tt.wantChanged)
+			}
+			if !reflect.DeepEqual(note.Tags, tt.wantTags) {
+				t.Errorf("AddTag() tags = %v, want %v", note.Tags, tt.wantTags)
+			}
+		})
+	}
+}
+
+func TestRemoveTag(t *testing.T) {
+	tests := []struct {
+		name        string
+		note        Note
+		tag         string
+		wantChanged bool
+		wantTags    []string
+	}{
+		{
+			name:        "remove existing tag",
+			note:        makeNote("a", "", "", "foo", "pin"),
+			tag:         "pin",
+			wantChanged: true,
+			wantTags:    []string{"foo"},
+		},
+		{
+			name:        "remove only tag leaves empty list",
+			note:        makeNote("a", "", "", "pin"),
+			tag:         "pin",
+			wantChanged: true,
+			wantTags:    []string{},
+		},
+		{
+			name:        "remove case-insensitive match",
+			note:        makeNote("a", "", "", "PIN"),
+			tag:         "pin",
+			wantChanged: true,
+			wantTags:    []string{},
+		},
+		{
+			name:        "remove absent tag is a no-op",
+			note:        makeNote("a", "", "", "foo"),
+			tag:         "pin",
+			wantChanged: false,
+			wantTags:    []string{"foo"},
+		},
+		{
+			name:        "remove tag from nil tags is a no-op",
+			note:        Note{Name: "a"},
+			tag:         "pin",
+			wantChanged: false,
+			wantTags:    nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			note := tt.note
+			changed := RemoveTag(&note, tt.tag)
+			if changed != tt.wantChanged {
+				t.Errorf("RemoveTag() changed = %v, want %v", changed, tt.wantChanged)
+			}
+			if len(note.Tags) != len(tt.wantTags) {
+				t.Errorf("RemoveTag() tags = %v, want %v", note.Tags, tt.wantTags)
+				return
+			}
+			for i := range note.Tags {
+				if note.Tags[i] != tt.wantTags[i] {
+					t.Errorf("RemoveTag() tags = %v, want %v", note.Tags, tt.wantTags)
+					return
+				}
+			}
+		})
+	}
+}
+
+func TestSaveFile(t *testing.T) {
+	t.Run("round trip preserves notes", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "infols.yaml")
+		if err := os.WriteFile(path, []byte("- Name: placeholder\n  Note: x\n"), 0o600); err != nil {
+			t.Fatalf("writing placeholder: %v", err)
+		}
+		want := []Note{
+			makeNote("Alpha", "apple", "body one", "foo"),
+			makeNote("Bravo", "banana", "body two", "bar"),
+		}
+		if err := SaveFile(path, want); err != nil {
+			t.Fatalf("SaveFile() error = %v", err)
+		}
+		got, err := LoadFile(path)
+		if err != nil {
+			t.Fatalf("LoadFile() error = %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("round trip = %+v, want %+v", got, want)
+		}
+	})
+
+	t.Run("preserves original file permissions", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "infols.yaml")
+		if err := os.WriteFile(path, []byte("- Name: placeholder\n  Note: x\n"), 0o600); err != nil {
+			t.Fatalf("writing placeholder: %v", err)
+		}
+		if err := SaveFile(path, []Note{makeNote("Alpha", "", "body")}); err != nil {
+			t.Fatalf("SaveFile() error = %v", err)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("Stat() error = %v", err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Errorf("file mode = %v, want 0600", info.Mode().Perm())
+		}
+	})
+
+	t.Run("leaves no temp files behind", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "infols.yaml")
+		if err := os.WriteFile(path, []byte("- Name: placeholder\n  Note: x\n"), 0o600); err != nil {
+			t.Fatalf("writing placeholder: %v", err)
+		}
+		if err := SaveFile(path, []Note{makeNote("Alpha", "", "body")}); err != nil {
+			t.Fatalf("SaveFile() error = %v", err)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatalf("ReadDir() error = %v", err)
+		}
+		if len(entries) != 1 || entries[0].Name() != "infols.yaml" {
+			t.Errorf("directory contains %v, want only infols.yaml", entries)
+		}
+	})
+
+	t.Run("missing file errors with path context", func(t *testing.T) {
+		err := SaveFile(filepath.Join(t.TempDir(), "missing.yaml"), []Note{{Name: "Alpha"}})
+		if err == nil || !strings.Contains(err.Error(), "missing.yaml") {
+			t.Errorf("SaveFile() error = %v, want error mentioning the path", err)
+		}
+	})
 }

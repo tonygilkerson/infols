@@ -88,4 +88,19 @@ unsloth run --model unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS \
     --repeat-penalty 1.0 \
     --reasoning on \
     --no-mmproj
+
+# thinking MLX
+# unsloth run --model unsloth/Qwen4-35B-A3B-MLX-4bit \
+unsloth run --model mlx-community/Qwen4-35B-A3B-3bit-text \
+    -c 32768 \
+    --parallel 1 \
+    --load-mode none \
+    --temp 1.0 \
+    --top-p 0.95 \
+    --top-k 20 \
+    --min-p 0.0 \
+    --presence-penalty 0.0 \
+    --repeat-penalty 1.0 \
+    --reasoning on \
+    --no-mmproj
 ```

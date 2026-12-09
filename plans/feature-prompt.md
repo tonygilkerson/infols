@@ -54,7 +54,7 @@ After you finish make sure you can build but the tests do NOT need to pass.  You
 
 Read `plans/feature2.md` and implement all the remaining steps starting with step `4 Tests`.  In a previous session you implemented the first three steps and in this session you are to finalize the feature.
 
-## Feat 3
+## Feat 2.5
 
 Read the following:
 
@@ -70,3 +70,12 @@ Add a `-path` boolean flag to the CLI in `cmd/infols/main.go` that prints the re
 - If `notes.ResolvePath` returns an error, propagate it cleanly so the CLI reports the error and exits non-zero.
 - Update `docs/cli.md` to document the `-path` flag.
 - Add unit tests in `cmd/infols/main_test.go` using `bytes.Buffer` (and `t.Setenv` / `t.TempDir` as needed) to verify `-path` output and error handling, then run `go test ./...`.
+
+## Feat 3
+
+Read `docs/cli-design.md` to understand the CLI's UX then consider how the UX would change in order to add the ability to "pin" a note. To pin a note simple meant to add a tag of "pin" to the note so that I can easily list all the pined notes later on. Some questions about the design:
+
+* How to select an item to be pinned? 
+  * One way would be to add a `-pin` flag that is used in conjunction with the index argument such that if both are present then the note is pined rather than displayed. For example `infols -pin -f foo 1` would pin the first note in the list filterd by `foo`.  This is not a requirement, it is a suggestion. If there is a better option then let me know.
+
+Make a recommendation on how the CLI's user interface should change, write your recommendation to `recommendation.md` then STOP. You do not need to write any code and you do not need to plan out how to do the implementation.

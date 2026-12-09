@@ -30,6 +30,8 @@ type config struct {
 	note   repeatableFlag // -note: filter by note content
 	asYAML bool           // -yaml: output matched notes as YAML
 	path   bool           // -path: print resolved config file path and exit
+	pin    bool           // -pin: add the pin tag to the selected note(s)
+	unpin  bool           // -unpin: remove the pin tag from the selected note(s)
 	args   []string
 }
 
@@ -83,9 +85,17 @@ func run(cfg config, selector string, out io.Writer) error {
 		return noMatchesError(cfg, path)
 	}
 
+	if (cfg.pin || cfg.unpin) && selector == "" {
+		return fmt.Errorf("-pin/-unpin requires an index or slice argument")
+	}
+
 	selected, single, err := notes.Select(matches, selector)
 	if err != nil {
 		return err
+	}
+
+	if cfg.pin || cfg.unpin {
+		return pinNotes(path, all, selected, cfg.pin, out)
 	}
 
 	switch {
@@ -96,6 +106,52 @@ func run(cfg config, selector string, out io.Writer) error {
 	default:
 		return output.FormatTable(out, selected)
 	}
+}
+
+// pinTag is the tag added or removed by the -pin and -unpin flags.
+const pinTag = "pin"
+
+// pinNotes applies the -pin (add) or -unpin (remove) mutation to the
+// selected notes, persists the updated notes back to path when anything
+// changed, and prints a confirmation line for each selected note.
+func pinNotes(path string, all []notes.Note, selected []notes.Note, pin bool, out io.Writer) error {
+	verb, noChangeMsg := "Unpinned", "already unpinned"
+	if pin {
+		verb, noChangeMsg = "Pinned", "already pinned"
+	}
+
+	changedAny := false
+	for i := range selected {
+		changed := false
+		if pin {
+			changed = notes.AddTag(&selected[i], pinTag)
+		} else {
+			changed = notes.RemoveTag(&selected[i], pinTag)
+		}
+		if changed {
+			changedAny = true
+			// Write the mutated note back into the full note list (by name)
+			// so the save persists the change.
+			for j := range all {
+				if all[j].Name == selected[i].Name {
+					all[j] = selected[i]
+					break
+				}
+			}
+		}
+		if changed {
+			fmt.Fprintf(out, "%s %s\n", verb, selected[i].Name)
+		} else {
+			fmt.Fprintf(out, "No change: %s %s\n", selected[i].Name, noChangeMsg)
+		}
+	}
+
+	if changedAny {
+		if err := notes.SaveFile(path, all); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // noMatchesError reports a clear, actionable error for an empty match set,
@@ -143,6 +199,14 @@ Examples:
   Use a specific notes file (resolution order: -file flag, INFOLS_FILE env var,
   ./infols.yaml, then ~/.config/infols/infols.yaml):
     infols -file ~/notes/infra.yaml -f dns
+
+  Pin or unpin a note (adds or removes the "pin" tag; requires an index or
+  slice argument, and cannot be combined with -yaml or -path):
+    infols -f foo 1 -pin      # pin the first match
+    infols -f foo 1:3 -unpin  # unpin matches at indices 1 and 2
+
+  List pinned notes:
+    infols -tag pin
 `)
 }
 
@@ -200,8 +264,14 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.Var(&cfg.note, "note", "case-insensitive substring filter on Note (repeatable)")
 	fs.BoolVar(&cfg.asYAML, "yaml", false, "output matched notes as YAML")
 	fs.BoolVar(&cfg.path, "path", false, "print resolved config file path and exit")
+	fs.BoolVar(&cfg.pin, "pin", false, "add the pin tag to the selected note(s) and exit")
+	fs.BoolVar(&cfg.unpin, "unpin", false, "remove the pin tag from the selected note(s) and exit")
 
 	if err := fs.Parse(argv); err != nil {
+		return config{}, err
+	}
+
+	if err := validateMutationFlags(cfg); err != nil {
 		return config{}, err
 	}
 
@@ -209,4 +279,25 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 		cfg.args = args
 	}
 	return cfg, nil
+}
+
+// validateMutationFlags enforces the mutual-exclusion rules for the -pin and
+// -unpin mutation flags against read-output flags.
+func validateMutationFlags(cfg config) error {
+	if cfg.pin && cfg.unpin {
+		return fmt.Errorf("-pin cannot be combined with -unpin")
+	}
+	if cfg.pin && cfg.asYAML {
+		return fmt.Errorf("-pin cannot be combined with -yaml")
+	}
+	if cfg.pin && cfg.path {
+		return fmt.Errorf("-pin cannot be combined with -path")
+	}
+	if cfg.unpin && cfg.asYAML {
+		return fmt.Errorf("-unpin cannot be combined with -yaml")
+	}
+	if cfg.unpin && cfg.path {
+		return fmt.Errorf("-unpin cannot be combined with -path")
+	}
+	return nil
 }

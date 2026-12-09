@@ -196,6 +196,41 @@ func TestParseFlags(t *testing.T) {
 			},
 		},
 		{
+			name: "pin flag",
+			argv: []string{"-pin"},
+			want: config{pin: true},
+		},
+		{
+			name: "unpin flag",
+			argv: []string{"-unpin"},
+			want: config{unpin: true},
+		},
+		{
+			name:    "pin with unpin",
+			argv:    []string{"-pin", "-unpin"},
+			wantErr: true,
+		},
+		{
+			name:    "pin with yaml",
+			argv:    []string{"-pin", "-yaml"},
+			wantErr: true,
+		},
+		{
+			name:    "pin with path",
+			argv:    []string{"-pin", "-path"},
+			wantErr: true,
+		},
+		{
+			name:    "unpin with yaml",
+			argv:    []string{"-unpin", "-yaml"},
+			wantErr: true,
+		},
+		{
+			name:    "unpin with path",
+			argv:    []string{"-unpin", "-path"},
+			wantErr: true,
+		},
+		{
 			name:    "unknown flag",
 			argv:    []string{"-bogus"},
 			wantErr: true,
@@ -395,6 +430,176 @@ func TestRunPathFlag(t *testing.T) {
 		}
 		if out.Len() != 0 {
 			t.Errorf("run() wrote %q, want no output", out.String())
+		}
+	})
+}
+
+func TestRunPinning(t *testing.T) {
+	// loadNotes reads and parses the notes file at path.
+	loadNotes := func(t *testing.T, path string) []notes.Note {
+		t.Helper()
+		got, err := notes.LoadFile(path)
+		if err != nil {
+			t.Fatalf("LoadFile() error = %v", err)
+		}
+		return got
+	}
+
+	hasPin := func(note notes.Note) bool {
+		for _, tag := range note.Tags {
+			if strings.EqualFold(tag, "pin") {
+				return true
+			}
+		}
+		return false
+	}
+
+	t.Run("-pin adds the pin tag to the indexed note and confirms", func(t *testing.T) {
+		path := writeFixture(t)
+		var out strings.Builder
+		if err := run(config{file: path, pin: true}, "1", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), "Pinned Alpha\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+		saved := loadNotes(t, path)
+		if !hasPin(saved[0]) {
+			t.Errorf("first note %q missing pin tag in saved file: %+v", saved[0].Name, saved)
+		}
+		for _, i := range []int{1, 2, 3} {
+			if hasPin(saved[i]) {
+				t.Errorf("note %q should not be pinned: %+v", saved[i].Name, saved[i])
+			}
+		}
+	})
+
+	t.Run("-pin with slice selector pins every selected note", func(t *testing.T) {
+		path := writeFixture(t)
+		var out strings.Builder
+		// Slices use 0-based Go semantics: 1:2 selects matches[1:2] = Bravo.
+		if err := run(config{file: path, pin: true}, "1:2", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), "Pinned Bravo\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+		saved := loadNotes(t, path)
+		if !hasPin(saved[1]) {
+			t.Errorf("Bravo should be pinned: %+v", saved)
+		}
+		if hasPin(saved[0]) || hasPin(saved[2]) || hasPin(saved[3]) {
+			t.Errorf("only Bravo should be pinned: %+v", saved)
+		}
+	})
+
+	t.Run("-pin is idempotent", func(t *testing.T) {
+		path := writeFixture(t)
+		if err := run(config{file: path, pin: true}, "1", io.Discard); err != nil {
+			t.Fatalf("first run() error = %v", err)
+		}
+		before, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		var out strings.Builder
+		if err := run(config{file: path, pin: true}, "1", &out); err != nil {
+			t.Fatalf("second run() error = %v", err)
+		}
+		if got, want := out.String(), "No change: Alpha already pinned\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+		after, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		if !bytes.Equal(before, after) {
+			t.Errorf("file changed on idempotent re-pin:\nbefore: %s\nafter: %s", before, after)
+		}
+	})
+
+	t.Run("-unpin removes the pin tag", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "infols.yaml")
+		pinned := `- Name: Alpha
+  Tags: [ "foo", "pin" ]
+  Description: apple note
+  Note: first foo body
+`
+		if err := os.WriteFile(path, []byte(pinned), 0o600); err != nil {
+			t.Fatalf("writing fixture: %v", err)
+		}
+		var out strings.Builder
+		if err := run(config{file: path, unpin: true}, "1", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), "Unpinned Alpha\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+		saved := loadNotes(t, path)
+		if hasPin(saved[0]) {
+			t.Errorf("note should not be pinned after -unpin: %+v", saved[0])
+		}
+		if !strings.Contains(saved[0].Tags[0], "foo") {
+			t.Errorf("other tags should be preserved: %+v", saved[0])
+		}
+	})
+
+	t.Run("-unpin on an unpinned note is a no-op", func(t *testing.T) {
+		path := writeFixture(t)
+		var out strings.Builder
+		if err := run(config{file: path, unpin: true}, "1", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if got, want := out.String(), "No change: Alpha already unpinned\n"; got != want {
+			t.Errorf("run() output = %q, want %q", got, want)
+		}
+	})
+
+	t.Run("-pin without a selector fails", func(t *testing.T) {
+		path := writeFixture(t)
+		var out strings.Builder
+		err := run(config{file: path, pin: true}, "", &out)
+		if err == nil || !strings.Contains(err.Error(), "requires an index or slice argument") {
+			t.Errorf("run() error = %v, want selector-required error", err)
+		}
+		if out.Len() != 0 {
+			t.Errorf("run() wrote %q, want no output", out.String())
+		}
+	})
+
+	t.Run("-pin with out-of-range selector fails without writing", func(t *testing.T) {
+		path := writeFixture(t)
+		before, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		if err := run(config{file: path, pin: true}, "9", io.Discard); err == nil {
+			t.Fatal("run() error = nil, want out-of-range error")
+		}
+		after, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		if !bytes.Equal(before, after) {
+			t.Errorf("file changed on failed -pin:\nbefore: %s\nafter: %s", before, after)
+		}
+	})
+
+	t.Run("pinned notes are listable with -tag pin", func(t *testing.T) {
+		path := writeFixture(t)
+		if err := run(config{file: path, pin: true}, "1", io.Discard); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		var out strings.Builder
+		if err := run(config{file: path, tag: repeatableFlag{"pin"}}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		got := out.String()
+		if !strings.Contains(got, "Alpha") {
+			t.Errorf("pinned listing missing Alpha:\n%s", got)
+		}
+		if strings.Contains(got, "Bravo") {
+			t.Errorf("pinned listing should not contain Bravo:\n%s", got)
 		}
 	})
 }
