@@ -17,7 +17,7 @@
 | `-note` | repeatable string | `""` | Case-insensitive substring filter on `Note`; may be repeated, values combine with AND |
 | `-yaml` | bool | `false` | Output matched notes as YAML instead of a table |
 | `-file` | string | `""` | Path to the YAML notes file |
-| `-path` | bool | `false` | Print the resolved config file path and exit without loading or formatting notes |
+| `-show-config-path` | bool | `false` | Print the resolved config file path and exit without loading or formatting notes |
 | `-pin` | bool | `false` | Add the `pin` tag to the selected note(s) and exit without displaying the table |
 | `-unpin` | bool | `false` | Remove the `pin` tag from the selected note(s) and exit without displaying the table |
 
@@ -26,7 +26,7 @@
 `-pin` and `-unpin` mutate the notes file by adding or removing the `pin` tag on the selected note(s):
 
 - A selector argument is required: `infols -f foo 0 -pin`, `infols -f foo 1:3 -unpin`. Omitting the selector is an error.
-- `-pin` and `-unpin` are mutually exclusive, and neither may be combined with `-yaml` or `-path`.
+- `-pin` and `-unpin` are mutually exclusive, and neither may be combined with `-yaml` or `-show-config-path`.
 - Mutations are idempotent: pinning an already-pinned note (or unpinning an unpinned one) is a no-op.
 - A confirmation line is printed for each selected note (`Pinned <Name>`, `Unpinned <Name>`, or `No change: <Name> already pinned|unpinned`), and the file is written atomically (temp file + rename) only when something changed.
 - Listing pinned notes requires no new flag: `infols -tag pin`.

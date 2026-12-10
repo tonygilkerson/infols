@@ -216,8 +216,8 @@ func TestParseFlags(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:    "pin with path",
-			argv:    []string{"-pin", "-path"},
+			name:    "pin with show-config-path",
+			argv:    []string{"-pin", "-show-config-path"},
 			wantErr: true,
 		},
 		{
@@ -226,8 +226,8 @@ func TestParseFlags(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:    "unpin with path",
-			argv:    []string{"-unpin", "-path"},
+			name:    "unpin with show-config-path",
+			argv:    []string{"-unpin", "-show-config-path"},
 			wantErr: true,
 		},
 		{
@@ -384,10 +384,10 @@ func TestParseSelector(t *testing.T) {
 }
 
 func TestRunPathFlag(t *testing.T) {
-	t.Run("-path exits before loading, so a nonexistent file does not error", func(t *testing.T) {
+	t.Run("-show-config-path exits before loading, so a nonexistent file does not error", func(t *testing.T) {
 		missing := filepath.Join(t.TempDir(), "missing.yaml")
 		var out bytes.Buffer
-		// A nonexistent -file path would fail LoadFile; -path should not load it.
+		// A nonexistent -file path would fail LoadFile; -show-config-path should not load it.
 		if err := run(config{file: missing, path: true}, "", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
@@ -396,7 +396,7 @@ func TestRunPathFlag(t *testing.T) {
 		}
 	})
 
-	t.Run("-path prints explicit -file path", func(t *testing.T) {
+	t.Run("-show-config-path prints explicit -file path", func(t *testing.T) {
 		file := writeFixture(t)
 		var out bytes.Buffer
 		if err := run(config{file: file, path: true}, "", &out); err != nil {
@@ -407,7 +407,7 @@ func TestRunPathFlag(t *testing.T) {
 		}
 	})
 
-	t.Run("-path prints INFOLS_FILE path", func(t *testing.T) {
+	t.Run("-show-config-path prints INFOLS_FILE path", func(t *testing.T) {
 		envPath := filepath.Join(t.TempDir(), "other.yaml")
 		t.Setenv("INFOLS_FILE", envPath)
 		var out bytes.Buffer
@@ -419,7 +419,7 @@ func TestRunPathFlag(t *testing.T) {
 		}
 	})
 
-	t.Run("-path returns error when no config file resolves", func(t *testing.T) {
+	t.Run("-show-config-path returns error when no config file resolves", func(t *testing.T) {
 		t.Setenv("INFOLS_FILE", "")
 		t.Setenv("HOME", t.TempDir())
 		t.Chdir(t.TempDir())

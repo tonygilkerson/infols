@@ -29,7 +29,7 @@ type config struct {
 	tag    repeatableFlag // -tag: filter by tag
 	note   repeatableFlag // -note: filter by note content
 	asYAML bool           // -yaml: output matched notes as YAML
-	path   bool           // -path: print resolved config file path and exit
+	path   bool           // -show-config-path: print resolved config file path and exit
 	pin    bool           // -pin: add the pin tag to the selected note(s)
 	unpin  bool           // -unpin: remove the pin tag from the selected note(s)
 	args   []string
@@ -203,7 +203,7 @@ Examples:
     infols -file ~/notes/infra.yaml -f dns
 
   Pin or unpin a note (adds or removes the "pin" tag; requires an index or
-  slice argument, and cannot be combined with -yaml or -path):
+  slice argument, and cannot be combined with -yaml or -show-config-path):
     infols -f foo 0 -pin      # pin the first match
     infols -f foo 1:3 -unpin  # unpin matches at indices 1 and 2
 
@@ -265,7 +265,7 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.Var(&cfg.tag, "tag", "case-insensitive substring filter on Tags (repeatable)")
 	fs.Var(&cfg.note, "note", "case-insensitive substring filter on Note (repeatable)")
 	fs.BoolVar(&cfg.asYAML, "yaml", false, "output matched notes as YAML")
-	fs.BoolVar(&cfg.path, "path", false, "print resolved config file path and exit")
+	fs.BoolVar(&cfg.path, "show-config-path", false, "print resolved config file path and exit")
 	fs.BoolVar(&cfg.pin, "pin", false, "add the pin tag to the selected note(s) and exit")
 	fs.BoolVar(&cfg.unpin, "unpin", false, "remove the pin tag from the selected note(s) and exit")
 
@@ -293,13 +293,13 @@ func validateMutationFlags(cfg config) error {
 		return fmt.Errorf("-pin cannot be combined with -yaml")
 	}
 	if cfg.pin && cfg.path {
-		return fmt.Errorf("-pin cannot be combined with -path")
+		return fmt.Errorf("-pin cannot be combined with -show-config-path")
 	}
 	if cfg.unpin && cfg.asYAML {
 		return fmt.Errorf("-unpin cannot be combined with -yaml")
 	}
 	if cfg.unpin && cfg.path {
-		return fmt.Errorf("-unpin cannot be combined with -path")
+		return fmt.Errorf("-unpin cannot be combined with -show-config-path")
 	}
 	return nil
 }
