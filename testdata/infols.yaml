@@ -58,3 +58,25 @@
     line 1
     ttt
     line 3
+- Name: I am md
+  Tags:
+    - md
+  Description: A Note with markdown
+  Note: |-
+    ## Section 1
+
+    Start with a subheading then get to it. 
+    The name above it the main heading.
+    Then if needed you can add sub headings like this.
+    
+    ## Section 2
+
+    * item 1
+    * item 2
+
+    This is *bold* text.
+
+    ## Section 2
+
+    And that is all folks!
+

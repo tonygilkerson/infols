@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tonygilkerson/infols/internal/notes"
 	"github.com/tonygilkerson/infols/internal/output"
@@ -32,10 +35,19 @@ type config struct {
 	path   bool           // -show-config-path: print resolved config file path and exit
 	pin    bool           // -pin: add the pin tag to the selected note(s)
 	unpin  bool           // -unpin: remove the pin tag from the selected note(s)
+	md     bool           // -md: open the selected note(s) as markdown in VS Code
 	args   []string
 }
 
+// mdFileMaxAge is how long an infols-*.md temp file may go untouched before
+// the startup sweep removes it.
+const mdFileMaxAge = time.Hour
+
 func main() {
+	// Best-effort cleanup of stale temp markdown files from earlier runs;
+	// failures are ignored and the CLI continues normally.
+	_ = sweepStaleMarkdownFiles(os.TempDir(), mdFileMaxAge)
+
 	cfg, err := parseFlags(os.Args[1:], os.Stderr)
 	if err != nil {
 		if err == flag.ErrHelp {
@@ -92,6 +104,10 @@ func run(cfg config, selector string, out io.Writer) error {
 	selected, single, err := notes.Select(matches, selector)
 	if err != nil {
 		return err
+	}
+
+	if cfg.md {
+		return openMarkdownInVSCode(selected, out)
 	}
 
 	if cfg.pin || cfg.unpin {
@@ -154,6 +170,51 @@ func pinNotes(path string, all []notes.Note, selected []notes.Note, pin bool, ou
 	return nil
 }
 
+// openMarkdownInVSCode writes the selected notes verbatim into one temp file
+// named with the predictable infols-<unique-id>.md pattern, prints the file
+// path to out, and opens it in VS Code via the "code" command.
+func openMarkdownInVSCode(selected []notes.Note, out io.Writer) error {
+	f, err := os.CreateTemp(os.TempDir(), "infols-*.md")
+	if err != nil {
+		return fmt.Errorf("creating temp markdown file: %w", err)
+	}
+	path := f.Name()
+	if _, err := f.WriteString(markdownContents(selected)); err != nil {
+		f.Close()
+		return fmt.Errorf("writing temp markdown file %q: %w", path, err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("closing temp markdown file %q: %w", path, err)
+	}
+
+	fmt.Fprintf(out, "%s\n", path)
+	if err := openInVSCode(path); err != nil {
+		return fmt.Errorf("%v (open %q manually in your markdown editor)", err, path)
+	}
+	return nil
+}
+
+// markdownContents renders the selected notes as one markdown document: a
+// name and tags header per note separated by horizontal rules, with the note
+// body itself written verbatim.
+func markdownContents(selected []notes.Note) string {
+	var b strings.Builder
+	for i, n := range selected {
+		if i > 0 {
+			b.WriteString("\n---\n\n")
+		}
+		fmt.Fprintf(&b, "# %s\n\n", n.Name)
+		if len(n.Tags) > 0 {
+			fmt.Fprintf(&b, "**Tags:** %s\n\n", strings.Join(n.Tags, ", "))
+		}
+		b.WriteString(n.Note)
+		if !strings.HasSuffix(n.Note, "\n") {
+			b.WriteString("\n")
+		}
+	}
+	return b.String()
+}
+
 // noMatchesError reports a clear, actionable error for an empty match set,
 // distinguishing an empty or filterless result from a filter miss.
 func noMatchesError(cfg config, path string) error {
@@ -207,9 +268,14 @@ Examples:
     infols -f foo 0 -pin      # pin the first match
     infols -f foo 1:3 -unpin  # unpin matches at indices 1 and 2
 
+  Open selected note(s) as markdown in VS Code (works with any selector;
+  cannot be combined with -yaml, -show-config-path, -pin, or -unpin):
+    infols -f foo -md      # open all matches in VS Code (markdown preview)
+    infols -f foo 1:3 -md  # open matches at indices 1 and 2 in VS Code
+
   List pinned notes:
     infols -tag pin
-`)
+)`)
 }
 
 // parseSelector validates the optional trailing positional argument, which
@@ -268,6 +334,10 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.BoolVar(&cfg.path, "show-config-path", false, "print resolved config file path and exit")
 	fs.BoolVar(&cfg.pin, "pin", false, "add the pin tag to the selected note(s) and exit")
 	fs.BoolVar(&cfg.unpin, "unpin", false, "remove the pin tag from the selected note(s) and exit")
+	fs.BoolVar(&cfg.md, "md", false, `open the selected note(s) in VS Code as markdown.
+		One-time setup: in VS Code open the Command Palette (Cmd+Shift+P), run
+		"Preferences: Open User Settings (JSON)", and add:
+		"workbench.editorAssociations": { "infols-*.md": "vscode.markdown.preview.editor" }`)
 
 	if err := fs.Parse(argv); err != nil {
 		return config{}, err
@@ -300,6 +370,61 @@ func validateMutationFlags(cfg config) error {
 	}
 	if cfg.unpin && cfg.path {
 		return fmt.Errorf("-unpin cannot be combined with -show-config-path")
+	}
+	if cfg.md && cfg.asYAML {
+		return fmt.Errorf("-md cannot be combined with -yaml")
+	}
+	if cfg.md && cfg.path {
+		return fmt.Errorf("-md cannot be combined with -show-config-path")
+	}
+	if cfg.md && cfg.pin {
+		return fmt.Errorf("-md cannot be combined with -pin")
+	}
+	if cfg.md && cfg.unpin {
+		return fmt.Errorf("-md cannot be combined with -unpin")
+	}
+	return nil
+}
+
+// execCommand is a test seam for exec.Command so tests can verify VS Code
+// invocation without launching it.
+var execCommand = exec.Command
+
+// openInVSCode opens path in VS Code via the "code" command.
+func openInVSCode(path string) error {
+	cmd := execCommand("code", path)
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("opening %q in VS Code via 'code' command: %w", path, err)
+	}
+	return nil
+}
+
+// sweepStaleMarkdownFiles removes files in dir matching infols-*.md whose
+// modification time is older than olderThan, so stale files from earlier runs
+// are cleaned up without touching files created moments ago. A missing dir is
+// tolerated.
+func sweepStaleMarkdownFiles(dir string, olderThan time.Duration) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("sweeping %q for stale markdown files: %w", dir, err)
+	}
+
+	cutoff := time.Now().Add(-olderThan)
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasPrefix(name, "infols-") || !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		if info.ModTime().Before(cutoff) {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
 	}
 	return nil
 }

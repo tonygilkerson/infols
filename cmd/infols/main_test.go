@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -600,6 +601,118 @@ func TestRunPinning(t *testing.T) {
 		}
 		if strings.Contains(got, "Bravo") {
 			t.Errorf("pinned listing should not contain Bravo:\n%s", got)
+		}
+	})
+}
+
+// stubVSCodeOpener replaces execCommand for the duration of the test, records
+// each invocation, and returns a no-op command so VS Code is never launched.
+func stubVSCodeOpener(t *testing.T, calls *[]string) {
+	t.Helper()
+	orig := execCommand
+	t.Cleanup(func() { execCommand = orig })
+	execCommand = func(name string, args ...string) *exec.Cmd {
+		*calls = append(*calls, append([]string{name}, args...)...)
+		return exec.Command("/usr/bin/true")
+	}
+}
+
+func TestRunMarkdown(t *testing.T) {
+	t.Run("-md with no selector writes all matches into one infols-*.md file", func(t *testing.T) {
+		var calls []string
+		stubVSCodeOpener(t, &calls)
+
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+
+		path := strings.TrimSpace(out.String())
+		base := filepath.Base(path)
+		if !strings.HasPrefix(base, "infols-") || !strings.HasSuffix(base, ".md") {
+			t.Fatalf("temp file name %q does not match infols-*.md pattern", base)
+		}
+		t.Cleanup(func() { _ = os.Remove(path) })
+
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		content := string(data)
+		for _, want := range []string{
+			"# Alpha", "# Bravo", "# Delta",
+			"**Tags:** foo, bar",
+			"first foo body", "second foo body", "fourth foo body",
+		} {
+			if !strings.Contains(content, want) {
+				t.Errorf("markdown file missing %q in:\n%s", want, content)
+			}
+		}
+		if strings.Contains(content, "Charlie") {
+			t.Errorf("markdown file should not contain unselected Charlie:\n%s", content)
+		}
+
+		if len(calls) != 2 || calls[0] != "code" || calls[1] != path {
+			t.Errorf("execCommand calls = %v, want [code %s]", calls, path)
+		}
+	})
+
+	t.Run("-md with a single index writes just that note verbatim", func(t *testing.T) {
+		var calls []string
+		stubVSCodeOpener(t, &calls)
+
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "1", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+
+		path := strings.TrimSpace(out.String())
+		t.Cleanup(func() { _ = os.Remove(path) })
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		want := "# Bravo\n\n**Tags:** foo, bar\n\nsecond foo body\n"
+		if got := string(data); got != want {
+			t.Errorf("markdown file =\n%q\nwant\n%q", got, want)
+		}
+	})
+
+	t.Run("-md with a slice selector writes each selected note as a section", func(t *testing.T) {
+		var calls []string
+		stubVSCodeOpener(t, &calls)
+
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "1:2", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+
+		path := strings.TrimSpace(out.String())
+		t.Cleanup(func() { _ = os.Remove(path) })
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile() error = %v", err)
+		}
+		got := string(data)
+		if !strings.Contains(got, "second foo body") {
+			t.Errorf("markdown file missing selected note body:\n%s", got)
+		}
+		if strings.Contains(got, "first foo body") || strings.Contains(got, "fourth foo body") {
+			t.Errorf("markdown file should contain only the sliced note:\n%s", got)
+		}
+	})
+}
+
+func TestMarkdownContents(t *testing.T) {
+	t.Run("multiple notes are separated by horizontal rules", func(t *testing.T) {
+		selected := []notes.Note{
+			{Name: "One", Tags: []string{"a"}, Note: "first body"},
+			{Name: "Two", Note: "second body"},
+		}
+		got := markdownContents(selected)
+		want := "# One\n\n**Tags:** a\n\nfirst body\n\n---\n\n# Two\n\nsecond body\n"
+		if got != want {
+			t.Errorf("markdownContents() =\n%q\nwant\n%q", got, want)
 		}
 	})
 }
