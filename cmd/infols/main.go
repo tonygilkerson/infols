@@ -35,7 +35,7 @@ type config struct {
 	path   bool           // -show-config-path: print resolved config file path and exit
 	pin    bool           // -pin: add the pin tag to the selected note(s)
 	unpin  bool           // -unpin: remove the pin tag from the selected note(s)
-	md     bool           // -md: open the selected note(s) as markdown in VS Code
+	stdout bool           // -stdout: print selected note details to stdout instead of opening VS Code
 	args   []string
 }
 
@@ -106,19 +106,17 @@ func run(cfg config, selector string, out io.Writer) error {
 		return err
 	}
 
-	if cfg.md {
-		return openMarkdownInVSCode(selected, out)
-	}
-
-	if cfg.pin || cfg.unpin {
-		return pinNotes(path, all, selected, cfg.pin, out)
-	}
-
 	switch {
-	case single:
-		return output.FormatDetail(out, selected[0])
+	case cfg.pin || cfg.unpin:
+		return pinNotes(path, all, selected, cfg.pin, out)
 	case cfg.asYAML:
 		return output.FormatYAML(out, selected)
+	case selector != "" && !cfg.stdout:
+		// A selector was given and terminal output was not requested: render
+		// the selected notes as markdown and open them in VS Code.
+		return openMarkdownInVSCode(selected, out)
+	case single:
+		return output.FormatDetail(out, selected[0])
 	default:
 		return output.FormatTable(out, selected)
 	}
@@ -252,12 +250,30 @@ Examples:
     infols -f foo 3:     # from index 3 to the end
     infols -f foo 1:4    # matches at indices 1, 2, and 3
 
-  Show full details for a single note by index (0-based; applies to matched
-  results and must be within range):
-    infols -f foo 0     # full details of the first matched note
+  Select a single note by index (0-based; applies to matched results and
+  must be within range):
+    infols -f foo 0     # first matched note
     infols 0            # first note
 
   Both single-index and slice selectors are 0-based.
+
+  When a single-index or slice selector is given, the selected note(s) open
+  in VS Code as markdown by default; use -stdout to print them to the
+  terminal instead:
+    infols -f foo 0            # open the first match in VS Code (markdown preview)
+    infols -f foo 1:3          # open matches at indices 1 and 2 in VS Code
+    infols -f foo -stdout 0    # print full details of the first match
+    infols -f foo -stdout 1:3  # print full details of matches 1 and 2
+
+  Note: flags must come before the positional index/slice argument
+  (Go flag parsing stops at the first positional argument):
+    infols -f foo -stdout 0    # correct
+    infols -f foo 0 -stdout    # wrong: -stdout counts as a second selector
+
+  One-time VS Code setup so infols temp files open in the markdown preview:
+  open the Command Palette (Cmd+Shift+P), run "Preferences: Open User
+  Settings (JSON)", and add:
+    "workbench.editorAssociations": { "infols-*.md": "vscode.markdown.preview.editor" }
 
   Use a specific notes file (resolution order: -file flag, INFOLS_FILE env var,
   ./infols.yaml, then ~/.config/infols/infols.yaml):
@@ -265,13 +281,8 @@ Examples:
 
   Pin or unpin a note (adds or removes the "pin" tag; requires an index or
   slice argument, and cannot be combined with -yaml or -show-config-path):
-    infols -f foo 0 -pin      # pin the first match
-    infols -f foo 1:3 -unpin  # unpin matches at indices 1 and 2
-
-  Open selected note(s) as markdown in VS Code (works with any selector;
-  cannot be combined with -yaml, -show-config-path, -pin, or -unpin):
-    infols -f foo -md      # open all matches in VS Code (markdown preview)
-    infols -f foo 1:3 -md  # open matches at indices 1 and 2 in VS Code
+    infols -f foo -pin 0      # pin the first match
+    infols -f foo -unpin 1:3  # unpin matches at indices 1 and 2
 
   List pinned notes:
     infols -tag pin
@@ -334,10 +345,7 @@ func parseFlags(argv []string, out io.Writer) (config, error) {
 	fs.BoolVar(&cfg.path, "show-config-path", false, "print resolved config file path and exit")
 	fs.BoolVar(&cfg.pin, "pin", false, "add the pin tag to the selected note(s) and exit")
 	fs.BoolVar(&cfg.unpin, "unpin", false, "remove the pin tag from the selected note(s) and exit")
-	fs.BoolVar(&cfg.md, "md", false, `open the selected note(s) in VS Code as markdown.
-		One-time setup: in VS Code open the Command Palette (Cmd+Shift+P), run
-		"Preferences: Open User Settings (JSON)", and add:
-		"workbench.editorAssociations": { "infols-*.md": "vscode.markdown.preview.editor" }`)
+	fs.BoolVar(&cfg.stdout, "stdout", false, "print selected note details to stdout instead of opening VS Code")
 
 	if err := fs.Parse(argv); err != nil {
 		return config{}, err
@@ -371,17 +379,17 @@ func validateMutationFlags(cfg config) error {
 	if cfg.unpin && cfg.path {
 		return fmt.Errorf("-unpin cannot be combined with -show-config-path")
 	}
-	if cfg.md && cfg.asYAML {
-		return fmt.Errorf("-md cannot be combined with -yaml")
+	if cfg.stdout && cfg.asYAML {
+		return fmt.Errorf("-stdout cannot be combined with -yaml")
 	}
-	if cfg.md && cfg.path {
-		return fmt.Errorf("-md cannot be combined with -show-config-path")
+	if cfg.stdout && cfg.path {
+		return fmt.Errorf("-stdout cannot be combined with -show-config-path")
 	}
-	if cfg.md && cfg.pin {
-		return fmt.Errorf("-md cannot be combined with -pin")
+	if cfg.stdout && cfg.pin {
+		return fmt.Errorf("-stdout cannot be combined with -pin")
 	}
-	if cfg.md && cfg.unpin {
-		return fmt.Errorf("-md cannot be combined with -unpin")
+	if cfg.stdout && cfg.unpin {
+		return fmt.Errorf("-stdout cannot be combined with -unpin")
 	}
 	return nil
 }

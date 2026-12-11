@@ -90,15 +90,31 @@ func TestRunIntegration(t *testing.T) {
 		}
 	})
 
-	t.Run("index selector prints full details of selected match", func(t *testing.T) {
+	t.Run("-stdout with index selector prints full details of selected match", func(t *testing.T) {
 		// "foo" matches Alpha, Bravo, and Delta; 0-based index 2 is Delta.
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "2", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, stdout: true}, "2", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 		want := "Name: Delta\nTags: foo\nDescription: date note\nNote:\nfourth foo body\n"
 		if got := out.String(); got != want {
 			t.Errorf("run() output =\n%q\nwant\n%q", got, want)
+		}
+	})
+
+	t.Run("no selector prints the table even with -stdout", func(t *testing.T) {
+		var calls []string
+		stubVSCodeOpener(t, &calls)
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), stdout: true}, "", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		got := out.String()
+		if !strings.Contains(got, "IDX") || !strings.Contains(got, "Alpha") {
+			t.Errorf("listing missing table output:\n%s", got)
+		}
+		if len(calls) != 0 {
+			t.Errorf("execCommand calls = %v, want none", calls)
 		}
 	})
 
@@ -229,6 +245,36 @@ func TestParseFlags(t *testing.T) {
 		{
 			name:    "unpin with show-config-path",
 			argv:    []string{"-unpin", "-show-config-path"},
+			wantErr: true,
+		},
+		{
+			name: "stdout flag",
+			argv: []string{"-stdout"},
+			want: config{stdout: true},
+		},
+		{
+			name:    "stdout with yaml",
+			argv:    []string{"-stdout", "-yaml"},
+			wantErr: true,
+		},
+		{
+			name:    "stdout with show-config-path",
+			argv:    []string{"-stdout", "-show-config-path"},
+			wantErr: true,
+		},
+		{
+			name:    "stdout with pin",
+			argv:    []string{"-stdout", "-pin"},
+			wantErr: true,
+		},
+		{
+			name:    "stdout with unpin",
+			argv:    []string{"-stdout", "-unpin"},
+			wantErr: true,
+		},
+		{
+			name:    "removed -md flag",
+			argv:    []string{"-md"},
 			wantErr: true,
 		},
 		{
@@ -617,13 +663,13 @@ func stubVSCodeOpener(t *testing.T, calls *[]string) {
 	}
 }
 
-func TestRunMarkdown(t *testing.T) {
-	t.Run("-md with no selector writes all matches into one infols-*.md file", func(t *testing.T) {
+func TestRunDefaultMarkdown(t *testing.T) {
+	t.Run("single index opens just that note in VS Code by default", func(t *testing.T) {
 		var calls []string
 		stubVSCodeOpener(t, &calls)
 
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "1", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 
@@ -633,41 +679,6 @@ func TestRunMarkdown(t *testing.T) {
 			t.Fatalf("temp file name %q does not match infols-*.md pattern", base)
 		}
 		t.Cleanup(func() { _ = os.Remove(path) })
-
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatalf("ReadFile() error = %v", err)
-		}
-		content := string(data)
-		for _, want := range []string{
-			"# Alpha", "# Bravo", "# Delta",
-			"**Tags:** foo, bar",
-			"first foo body", "second foo body", "fourth foo body",
-		} {
-			if !strings.Contains(content, want) {
-				t.Errorf("markdown file missing %q in:\n%s", want, content)
-			}
-		}
-		if strings.Contains(content, "Charlie") {
-			t.Errorf("markdown file should not contain unselected Charlie:\n%s", content)
-		}
-
-		if len(calls) != 2 || calls[0] != "code" || calls[1] != path {
-			t.Errorf("execCommand calls = %v, want [code %s]", calls, path)
-		}
-	})
-
-	t.Run("-md with a single index writes just that note verbatim", func(t *testing.T) {
-		var calls []string
-		stubVSCodeOpener(t, &calls)
-
-		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "1", &out); err != nil {
-			t.Fatalf("run() error = %v", err)
-		}
-
-		path := strings.TrimSpace(out.String())
-		t.Cleanup(func() { _ = os.Remove(path) })
 		data, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("ReadFile() error = %v", err)
@@ -676,14 +687,18 @@ func TestRunMarkdown(t *testing.T) {
 		if got := string(data); got != want {
 			t.Errorf("markdown file =\n%q\nwant\n%q", got, want)
 		}
+
+		if len(calls) != 2 || calls[0] != "code" || calls[1] != path {
+			t.Errorf("execCommand calls = %v, want [code %s]", calls, path)
+		}
 	})
 
-	t.Run("-md with a slice selector writes each selected note as a section", func(t *testing.T) {
+	t.Run("slice selector opens each selected note as a section in VS Code", func(t *testing.T) {
 		var calls []string
 		stubVSCodeOpener(t, &calls)
 
 		var out strings.Builder
-		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, md: true}, "1:2", &out); err != nil {
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}}, "1:2", &out); err != nil {
 			t.Fatalf("run() error = %v", err)
 		}
 
@@ -699,6 +714,23 @@ func TestRunMarkdown(t *testing.T) {
 		}
 		if strings.Contains(got, "first foo body") || strings.Contains(got, "fourth foo body") {
 			t.Errorf("markdown file should contain only the sliced note:\n%s", got)
+		}
+	})
+
+	t.Run("-stdout with a selector prints details without opening VS Code", func(t *testing.T) {
+		var calls []string
+		stubVSCodeOpener(t, &calls)
+
+		var out strings.Builder
+		if err := run(config{file: writeFixture(t), query: repeatableFlag{"foo"}, stdout: true}, "1", &out); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		want := "Name: Bravo\nTags: foo, bar\nDescription: banana note\nNote:\nsecond foo body\n"
+		if got := out.String(); got != want {
+			t.Errorf("run() output =\n%q\nwant\n%q", got, want)
+		}
+		if len(calls) != 0 {
+			t.Errorf("execCommand calls = %v, want none", calls)
 		}
 	})
 }
