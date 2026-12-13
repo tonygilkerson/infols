@@ -2,7 +2,9 @@
 
 ## Invocation & Arguments
 
-`infols [flags] [slice|index]`
+`infols [flags] [slice|index]` or `infols pinned [flags] [slice|index]`
+
+- The `pinned` subcommand is syntactic sugar for the `-tag pin` filter: when the first argument is exactly `pinned`, it is dropped and `-tag pin` is prepended to the remaining arguments. It composes with all existing flags and selectors (`infols pinned 0`, `infols pinned -stdout 0`, `infols pinned -f dns`, `infols pinned -yaml`, `infols pinned -file other.yaml`, `infols pinned -unpin 0`), exactly as `infols -tag pin` does. It is only recognized as the first argument; elsewhere `pinned` is parsed normally.
 
 - Running `infols` with no flags or positional argument lists matching notes in a compact table (always to stdout).
 - Providing an optional trailing argument after filtering selects a subset or a single note from the filtered slice; selected notes open in VS Code as markdown by default, or print to stdout with `-stdout`.
@@ -31,7 +33,7 @@
 - `-pin` and `-unpin` are mutually exclusive, and neither may be combined with `-yaml` or `-show-config-path`.
 - Mutations are idempotent: pinning an already-pinned note (or unpinning an unpinned one) is a no-op.
 - A confirmation line is printed for each selected note (`Pinned <Name>`, `Unpinned <Name>`, or `No change: <Name> already pinned|unpinned`), and the file is written atomically (temp file + rename) only when something changed.
-- Listing pinned notes requires no new flag: `infols -tag pin`.
+- Listing pinned notes: `infols pinned` (sugar for `infols -tag pin`).
 
 ### Markdown Display (Default for Selectors)
 

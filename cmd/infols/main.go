@@ -48,7 +48,7 @@ func main() {
 	// failures are ignored and the CLI continues normally.
 	_ = sweepStaleMarkdownFiles(os.TempDir(), mdFileMaxAge)
 
-	cfg, err := parseFlags(os.Args[1:], os.Stderr)
+	cfg, err := parseFlags(expandPinnedSubcommand(os.Args[1:]), os.Stderr)
 	if err != nil {
 		if err == flag.ErrHelp {
 			return
@@ -225,6 +225,7 @@ func noMatchesError(cfg config, path string) error {
 // printUsage writes the usage message, including usage examples, to out.
 func printUsage(fs *flag.FlagSet, out io.Writer) {
 	fmt.Fprint(out, `Usage: infols [flags] [slice|index]
+       infols pinned [flags] [slice|index]   # sugar for -tag pin
 
 `)
 	fs.PrintDefaults()
@@ -285,8 +286,29 @@ Examples:
     infols -f foo -unpin 1:3  # unpin matches at indices 1 and 2
 
   List pinned notes:
-    infols -tag pin
-)`)
+    infols pinned         (equivalent to: infols -tag pin)
+
+  The "pinned" subcommand is sugar for the -tag pin filter and composes with
+  all flags and selectors:
+    infols pinned 0            # open the first pinned note in VS Code
+    infols pinned -stdout 0    # print details of the first pinned note
+    infols pinned -f dns       # pinned notes also matching "dns"
+    infols pinned -yaml        # pinned notes as YAML
+`)
+}
+
+// expandPinnedSubcommand rewrites the pinned subcommand invocation into its
+// -tag pin equivalent: if the first argument is exactly "pinned", it is
+// dropped and "-tag", "pin" is prepended to the remaining arguments so the
+// subcommand composes with all existing flags and selectors. Arguments are
+// returned unchanged when the first argument is not "pinned".
+func expandPinnedSubcommand(args []string) []string {
+	if len(args) == 0 || args[0] != "pinned" {
+		return args
+	}
+	expanded := make([]string, 0, len(args)+1)
+	expanded = append(expanded, "-tag", pinTag)
+	return append(expanded, args[1:]...)
 }
 
 // parseSelector validates the optional trailing positional argument, which

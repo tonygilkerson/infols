@@ -53,6 +53,7 @@
 - Name: 3t in Note
   Tags:
     - uuu
+    - pin
   Description: I have 3t in my note
   Note: |-
     line 1
@@ -68,7 +69,7 @@
     Start with a subheading then get to it. 
     The name above it the main heading.
     Then if needed you can add sub headings like this.
-    
+
     ## Section 2
 
     * item 1
@@ -79,4 +80,3 @@
     ## Section 2
 
     And that is all folks!
-

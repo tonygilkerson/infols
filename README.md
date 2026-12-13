@@ -4,6 +4,10 @@
 
 See [docs](docs/overview.md) for more info.
 
+>
+>Note - the project uses git-bug to track issues: `$git bug webui`
+>
+
 ## Usage
 
 ```text

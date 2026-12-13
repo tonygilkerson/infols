@@ -161,6 +161,105 @@ func TestRunIntegration(t *testing.T) {
 	})
 }
 
+func TestExpandPinnedSubcommand(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want []string
+	}{
+		{name: "bare pinned", args: []string{"pinned"}, want: []string{"-tag", "pin"}},
+		{name: "pinned with index selector", args: []string{"pinned", "0"}, want: []string{"-tag", "pin", "0"}},
+		{name: "pinned with query flag", args: []string{"pinned", "-f", "dns"}, want: []string{"-tag", "pin", "-f", "dns"}},
+		{name: "pinned with user tag composes", args: []string{"pinned", "-tag", "dns"}, want: []string{"-tag", "pin", "-tag", "dns"}},
+		{name: "pin flag is not the subcommand", args: []string{"pin"}, want: []string{"pin"}},
+		{name: "pins is not the subcommand", args: []string{"pins"}, want: []string{"pins"}},
+		{name: "Pinned is case-sensitive", args: []string{"Pinned"}, want: []string{"Pinned"}},
+		{name: "explicit -tag pin unchanged", args: []string{"-tag", "pin"}, want: []string{"-tag", "pin"}},
+		{name: "pinned not first is unchanged", args: []string{"-f", "foo", "pinned"}, want: []string{"-f", "foo", "pinned"}},
+		{name: "no args unchanged", args: nil, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := expandPinnedSubcommand(tt.args)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("expandPinnedSubcommand(%v) = %v, want %v", tt.args, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPinnedSubcommandIntegration(t *testing.T) {
+	pinnedFixture := `- Name: Alpha
+  Tags: [ "foo", "pin" ]
+  Description: apple note
+  Note: first foo body
+- Name: Bravo
+  Tags: [ "foo" ]
+  Description: banana note
+  Note: second foo body
+`
+	writePinnedFixture := func(t *testing.T) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "infols.yaml")
+		if err := os.WriteFile(path, []byte(pinnedFixture), 0o600); err != nil {
+			t.Fatalf("writing fixture: %v", err)
+		}
+		return path
+	}
+
+	runExpanded := func(t *testing.T, argv []string) (config, string, error) {
+		t.Helper()
+		cfg, err := parseFlags(expandPinnedSubcommand(argv), io.Discard)
+		if err != nil {
+			return config{}, "", err
+		}
+		selector, err := parseSelector(cfg.args)
+		if err != nil {
+			return config{}, "", err
+		}
+		cfg.file = writePinnedFixture(t)
+		var out strings.Builder
+		err = run(cfg, selector, &out)
+		return cfg, out.String(), err
+	}
+
+	t.Run("pinned lists the same notes as -tag pin", func(t *testing.T) {
+		_, viaPinned, err := runExpanded(t, []string{"pinned"})
+		if err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		var viaTag strings.Builder
+		if err := run(config{file: writePinnedFixture(t), tag: repeatableFlag{"pin"}}, "", &viaTag); err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		if viaPinned != viaTag.String() {
+			t.Errorf("pinned output =\n%s\nwant (-tag pin)\n%s", viaPinned, viaTag.String())
+		}
+		if !strings.Contains(viaPinned, "Alpha") || strings.Contains(viaPinned, "Bravo") {
+			t.Errorf("pinned listing wrong notes:\n%s", viaPinned)
+		}
+	})
+
+	t.Run("pinned with selector and -stdout prints details of first pinned note", func(t *testing.T) {
+		_, got, err := runExpanded(t, []string{"pinned", "-stdout", "0"})
+		if err != nil {
+			t.Fatalf("run() error = %v", err)
+		}
+		want := "Name: Alpha\nTags: foo, pin\nDescription: apple note\nNote:\nfirst foo body\n"
+		if got != want {
+			t.Errorf("run() output =\n%q\nwant\n%q", got, want)
+		}
+	})
+
+	t.Run("pinned with non-matching filter fails with no-matches error", func(t *testing.T) {
+		_, _, err := runExpanded(t, []string{"pinned", "-f", "nomatch"})
+		if err == nil || !strings.Contains(err.Error(), "no notes match the given filters in") {
+			t.Errorf("run() error = %v, want no-notes-match error", err)
+		}
+	})
+}
+
 func TestParseFlags(t *testing.T) {
 	tests := []struct {
 		name    string
